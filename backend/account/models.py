@@ -1062,6 +1062,20 @@ class ACDevice(models.Model):
         blank=True,
         related_name="ac_devices",
     )
+    # Physical location inside the branch. Set when an AC is assigned to a
+    # Building / Floor / Room so the dashboard filters can drill down to it.
+    building = models.ForeignKey(
+        "Building", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ac_devices",
+    )
+    floor = models.ForeignKey(
+        "Floor", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ac_devices",
+    )
+    room = models.ForeignKey(
+        "Room", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ac_devices",
+    )
     # Legacy compatibility only. Do not use this field in new workflows.
     site = models.ForeignKey(
         Site,

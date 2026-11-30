@@ -760,11 +760,12 @@ const getCustomerId = (user) => {
               </label>
 
               <label>
-                {form.id ? "Password (optional)" : "Password *"}
+                {form.id ? "Login Password (leave blank to keep current)" : "Login Password *"}
                 <input
                   type="password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  placeholder="••••••••"
                   // required={!form.id}
                 />
               </label>

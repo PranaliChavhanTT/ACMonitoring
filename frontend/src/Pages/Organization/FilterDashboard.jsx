@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 // const API_ROOT =
 //   (import.meta.env.VITE_API_BASE_URL ||
@@ -44,6 +44,12 @@ export const HIERARCHY_CONFIG = {
         name: "taluka",
         label: "Taluka",
         field: "taluka_name",
+        childrenKey: "cities",
+      },
+      {
+        name: "city",
+        label: "City",
+        field: "city_name",
         childrenKey: "branches",
       },
       {
@@ -112,45 +118,47 @@ export const HIERARCHY_CONFIG = {
 
 
 const ZONAL_LEVEL_META = {
-  zone: { field: "zone_name", childrenKey: "circles", label: "Zone" },
-  circle: { field: "circle_name", childrenKey: "regions", label: "Circle" },
-  region: { field: "region_name", childrenKey: "divisions", label: "Region" },
-  division: { field: "division_name", childrenKey: "branches", label: "Division" },
-  branch: { field: "branch_name", childrenKey: "devices", label: "Branch" },
+  zone: { field: "zone_name", label: "Zone" },
+  circle: { field: "circle_name", label: "Circle" },
+  region: { field: "region_name", label: "Region" },
+  division: { field: "division_name", label: "Division" },
+  branch: { field: "branch_name", label: "Branch" },
+  building: { field: "building_name", label: "Building" },
+  floor: { field: "floor_name", label: "Floor" },
+  room: { field: "room_name", label: "Room" },
+};
+
+const ZONAL_CHILD_KEYS = {
+  zone: "zones", circle: "circles", region: "regions", division: "divisions",
+  branch: "branches", building: "buildings", floor: "floors", room: "rooms",
 };
 
 const buildZonalFilterLevels = (config) => {
   const configured = Array.isArray(config?.levels) ? config.levels : [];
-  const administrative = configured.filter((name) => ZONAL_LEVEL_META[name]);
-  // CustomerCreation stores custom display headings in `labels`.
-  // Accept legacy aliases as well so older saved configurations keep working.
+  const allowed = configured.filter((name) => ZONAL_LEVEL_META[name]);
+  const selected = allowed.length ? allowed : ["zone", "circle", "region", "division", "branch"];
   const names = config?.labels || config?.level_names || config?.display_names || config?.levelNames || {};
-  const selected = administrative.length
-    ? administrative
-    : ["zone", "circle", "region", "division", "branch"];
-  const childKeyFor = (name) => ({
-    zone: "zones",
-    circle: "circles",
-    region: "regions",
-    division: "divisions",
-    branch: "branches",
-  }[name]);
-  return [
-    { name: "country", label: "Country", field: "country_name", childrenKey: "zones" },
-    ...selected.map((name, index) => ({
+  const chain = selected[0] === "zone" ? selected : ["zone", ...selected.filter((name) => name !== "zone")];
+  const levels = [{ name: "country", label: "Country", field: "country_name", childrenKey: "zones" }];
+
+  chain.forEach((name, index) => {
+    const next = chain[index + 1];
+    let childrenKey = next ? ZONAL_CHILD_KEYS[next] : "devices";
+    // Physical nodes are stored under their actual parent collections.
+    if (name === "branch" && next === "building") childrenKey = "buildings";
+    if (name === "branch" && next === "floor") childrenKey = "floors";
+    if (name === "building" && next === "floor") childrenKey = "floors";
+    if (name === "floor" && next === "room") childrenKey = "rooms";
+    levels.push({
       name,
       field: ZONAL_LEVEL_META[name].field,
-      // The tree is already pruned to the customer's selected structure.
-      // Point each level directly at the next configured node collection.
-      childrenKey: index < selected.length - 1
-        ? childKeyFor(selected[index + 1])
-        : "devices",
+      childrenKey,
       label: typeof names[name] === "string" && names[name].trim()
-        ? names[name].trim()
-        : ZONAL_LEVEL_META[name].label,
-    })),
-    { name: "device", label: "Available Devices", field: "device_name", childrenKey: null },
-  ];
+        ? names[name].trim() : ZONAL_LEVEL_META[name].label,
+    });
+  });
+  levels.push({ name: "device", label: "Available ACs", field: "device_name", childrenKey: null });
+  return levels;
 };
 
 
@@ -213,6 +221,47 @@ const getDevicesFromBranch = (branch) => {
 
 
 
+// Devices for the deepest Building / Floor / Room the user has picked.
+// Falls back to every AC in the branch when no physical level is selected.
+const getDevicesForSelection = (branch, selected = {}) => {
+  if (!branch) return [];
+  const pick = (nodes, field, value) =>
+    (Array.isArray(nodes) ? nodes : []).find(
+      (node) => String(node?.[field] || "") === String(value)
+    );
+  const nodeDevices = (node) =>
+    Array.isArray(node?.devices) ? node.devices : [];
+
+  let node = branch;
+  let narrowed = false;
+
+  if (selected.building) {
+    node = pick(branch.buildings, "building_name", selected.building);
+    narrowed = true;
+    if (!node) return [];
+  }
+  if (selected.floor) {
+    const pool = narrowed
+      ? node.floors
+      : [
+          ...(Array.isArray(branch.floors) ? branch.floors : []),
+          ...(Array.isArray(branch.buildings) ? branch.buildings : []).flatMap(
+            (b) => (Array.isArray(b?.floors) ? b.floors : [])
+          ),
+        ];
+    node = pick(pool, "floor_name", selected.floor);
+    narrowed = true;
+    if (!node) return [];
+  }
+  if (selected.room) {
+    node = pick(node?.rooms, "room_name", selected.room);
+    narrowed = true;
+    if (!node) return [];
+  }
+
+  return narrowed ? nodeDevices(node) : getDevicesFromBranch(branch);
+};
+
 const getAuthToken = () => {
   const keys = [
     "access_token",
@@ -261,17 +310,105 @@ const buildSelection = (
   lockedValues = {}
 ) => {
   const levels = HIERARCHY_CONFIG[hierarchy]?.levels || [];
+  // Building / Floor / Room are added dynamically per branch, so they are not
+  // part of the static config. Keep them so saved/restored filters survive.
+  const physicalNames = ["building", "floor", "room"];
+  const names = [
+    ...levels.map((level) => level.name),
+    ...physicalNames.filter((name) => !levels.some((level) => level.name === name)),
+  ];
 
   return Object.fromEntries(
-    levels.map((level) => [
-      level.name,
+    names.map((name) => [
+      name,
       String(
-        lockedValues?.[level.name] ??
-        value?.[level.name] ??
-        (level.name === "country" ? DEFAULT_COUNTRY : "")
+        lockedValues?.[name] ??
+        value?.[name] ??
+        (name === "country" ? DEFAULT_COUNTRY : "")
       ).trim(),
     ])
   );
+};
+
+const getPhysicalFilterLevels = (branch) => {
+  if (!branch) return [];
+  const buildings = Array.isArray(branch.buildings) ? branch.buildings : [];
+  const directFloors = Array.isArray(branch.floors) ? branch.floors : [];
+  const allFloors = [
+    ...directFloors,
+    ...buildings.flatMap((building) =>
+      Array.isArray(building?.floors) ? building.floors : []
+    ),
+  ];
+  const hasRooms = allFloors.some(
+    (floor) => Array.isArray(floor?.rooms) && floor.rooms.length > 0
+  );
+  const physical = [];
+  if (buildings.length) {
+    physical.push({
+      name: "building", label: "Building", field: "building_name",
+      childrenKey: "floors",
+    });
+  }
+  if (allFloors.length) {
+    physical.push({
+      name: "floor", label: "Floor", field: "floor_name",
+      childrenKey: "rooms",
+    });
+  }
+  if (hasRooms) {
+    physical.push({
+      name: "room", label: "Room", field: "room_name",
+      childrenKey: null,
+    });
+  }
+  return physical;
+};
+
+const findZonalBranch = (tree, selected, levels) => {
+  const root = (tree || []).find(
+    (node) => String(node?.country_name || "").toLowerCase() ===
+      String(selected.country || DEFAULT_COUNTRY).toLowerCase()
+  ) || (tree || [])[0];
+  let nodes = root ? [root] : [];
+  for (const level of levels || []) {
+    if (level.name === "country") {
+      // Descend from the country node into its zones before matching Zone.
+      nodes = Array.isArray(root?.[level.childrenKey]) ? root[level.childrenKey] : [];
+      continue;
+    }
+    const match = nodes.find(
+      (node) => String(node?.[level.field] || "") === String(selected?.[level.name] || "")
+    );
+    if (!match) return null;
+    if (level.name === "branch") return match;
+    nodes = Array.isArray(match?.[level.childrenKey]) ? match[level.childrenKey] : [];
+  }
+  return null;
+};
+
+const findGeographicalBranch = (tree, selected) => {
+  const country = (tree || []).find((n) =>
+    String(n?.country_name || "").toLowerCase() === String(selected.country || DEFAULT_COUNTRY).toLowerCase()
+  ) || (tree || [])[0];
+  let states = country?.states || [];
+  const state = states.find((n) => String(n?.state_name || "") === String(selected.state || ""));
+  const district = (state?.districts || []).find((n) => String(n?.district_name || "") === String(selected.district || ""));
+  const taluka = (district?.talukas || []).find((n) => String(n?.taluka_name || "") === String(selected.taluka || ""));
+  if (!taluka) return null;
+
+  const directBranches = Array.isArray(taluka.branches) ? taluka.branches : [];
+  const cities = Array.isArray(taluka.cities) ? taluka.cities : [];
+  const selectedCity = cities.find(
+    (n) => String(n?.city_name || "") === String(selected.city || "")
+  );
+  const cityBranches = selected.city
+    ? (selectedCity?.branches || [])
+    : cities.flatMap((city) => Array.isArray(city?.branches) ? city.branches : []);
+  const branches = [...directBranches, ...cityBranches];
+  return branches.find(
+    (n) => String(n?.branch_name || "") === String(selected.branch || "")
+  ) || null;
 };
 
 const FilterDashboard = ({
@@ -314,12 +451,61 @@ const FilterDashboard = ({
 
   const [error, setError] = useState("");
 
-  const levels = useMemo(
-    () => hierarchy === "ZONAL"
-      ? buildZonalFilterLevels(zonalHierarchyConfig)
-      : (HIERARCHY_CONFIG[hierarchy]?.levels || []),
-    [hierarchy, zonalHierarchyConfig]
-  );
+  const selectedZoneConfig = useMemo(() => {
+    if (hierarchy !== "ZONAL" || !selected?.zone) return null;
+    const root = tree.find((node) => String(node?.country_name || "") === DEFAULT_COUNTRY) || tree[0];
+    const zone = (root?.zones || []).find((node) =>
+      String(node?.zone_name || "") === String(selected.zone)
+    );
+    return zone?.hierarchy_config || zonalHierarchyConfig;
+  }, [hierarchy, tree, selected?.zone, zonalHierarchyConfig]);
+
+  const levels = useMemo(() => {
+    if (hierarchy === "ZONAL") {
+      const configured = buildZonalFilterLevels(selectedZoneConfig || zonalHierarchyConfig);
+      const branchIndex = configured.findIndex((level) => level.name === "branch");
+      const branch = findZonalBranch(tree, selected, configured);
+      const physical = getPhysicalFilterLevels(branch);
+      // Physical location nodes are stored under branch.buildings / branch.floors,
+      // even when the customer's organisational hierarchy ends at "branch".
+      const branchChildrenKey = Array.isArray(branch?.buildings) && branch.buildings.length
+        ? "buildings"
+        : (Array.isArray(branch?.floors) && branch.floors.length ? "floors" : "devices");
+      const prefix = branchIndex >= 0
+        ? configured.slice(0, branchIndex + 1).map((level) =>
+            level.name === "branch"
+              ? { ...level, childrenKey: branchChildrenKey }
+              : level
+          )
+        : configured;
+      return [...prefix, ...physical, {
+        name: "device", label: "Available ACs", field: "device_name", childrenKey: null,
+      }];
+    }
+
+    if (hierarchy === "GEOGRAPHICAL") {
+      const base = HIERARCHY_CONFIG.GEOGRAPHICAL.levels;
+      const branchIndex = base.findIndex((level) => level.name === "branch");
+      const branch = findGeographicalBranch(tree, selected);
+      const physical = [
+        ...getPhysicalFilterLevels(branch),
+        { name: "device", label: "Available ACs", field: "device_name", childrenKey: null },
+      ];
+      const buildings = Array.isArray(branch?.buildings) ? branch.buildings : [];
+      const allFloors = [
+        ...(Array.isArray(branch?.floors) ? branch.floors : []),
+        ...buildings.flatMap((building) => Array.isArray(building?.floors) ? building.floors : []),
+      ];
+      const prefix = base.slice(0, branchIndex + 1).map((level) =>
+        level.name === "branch"
+          ? { ...level, childrenKey: buildings.length ? "buildings" : (allFloors.length ? "floors" : "devices") }
+          : level
+      );
+      return [...prefix, ...physical];
+    }
+
+    return HIERARCHY_CONFIG[hierarchy]?.levels || [];
+  }, [hierarchy, selectedZoneConfig, zonalHierarchyConfig, tree, selected]);
 
   const showHierarchyToggle = allowedKeys.length > 1;
 
@@ -356,122 +542,108 @@ const FilterDashboard = ({
 
   /*
    * Fetch locations for the selected hierarchy.
+   *
+   * - Refetches only when the hierarchy changes (the tree itself does not
+   *   depend on the zonal display config, which loads a moment later).
+   * - Never wipes a tree that is already on screen: while refreshing or when a
+   *   request fails, the previous tree keeps the dropdowns populated.
+   * - Stale / aborted responses are ignored, so a slow older request cannot
+   *   overwrite a newer one.
    */
+  const treeCacheRef = useRef({});
+
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
 
-    const fetchLocations = async () => {
-      setLoading(true);
-      setError("");
+    const cached = treeCacheRef.current[hierarchy];
+    if (Array.isArray(cached) && cached.length) {
+      setTree(cached);
+    } else {
       setTree([]);
+    }
 
-      try {
-        const token = getAuthToken();
-
-        const headers = {
-          Accept: "application/json",
-        };
-
-        if (token) {
-          headers.Authorization = token.startsWith(
-            "Token "
-          )
-            ? token
-            : `Token ${token}`;
-        }
-
-        const url =
-          `${API_BASE}?hierarchy=${encodeURIComponent(
-            hierarchy
-          )}&t=${Date.now()}`;
-
-        const response = await fetch(url, {
-          method: "GET",
-          headers,
-          // credentials: "include",
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-
-        const result = await response.json();
-
-        console.log(
-          "[FilterDashboard] Location API status:",
-          response.status
-        );
-
-        // console.log(
-        //   "[FilterDashboard] FULL LOCATION RESPONSE:",
-        //   JSON.stringify(result, null, 2)
-        // );
-
-        // Declare locations BEFORE using it.
-        const locations = Array.isArray(result?.data)
-          ? result.data
-          : [];
-
-        // console.log(
-        //   "[FilterDashboard] FULL LOCATION TREE:",
-        //   JSON.stringify(locations, null, 2)
-        // );
-
-        setTree(locations);
-        if (!cancelled) {
-          const locations = Array.isArray(result?.data)
-            ? result.data
-            : [];
-
-          setTree(locations);
-
-          setSelected((previous) => {
-            const countryLevel = HIERARCHY_CONFIG[
-              hierarchy
-            ]?.levels.find((level) => level.name === "country");
-
-            if (!countryLevel) return previous;
-
-            const indiaExists = locations.some(
-              (item) =>
-                String(item?.[countryLevel.field] || "")
-                  .trim()
-                  .toLowerCase() === "india"
-            );
-
-            if (!indiaExists) return previous;
-
-            return {
-              ...previous,
-              country:
-                previous.country || DEFAULT_COUNTRY,
-            };
-          });
-        }
-      } catch (err) {
-        if (cancelled) return;
-
-        console.error("LOCATIONS API ERROR:", err);
-
-        setTree([]);
-        setError(
-          err?.message ||
-            "Unable to fetch filter locations."
-        );
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+    const request = async () => {
+      const token = getAuthToken();
+      const headers = { Accept: "application/json" };
+      if (token) {
+        headers.Authorization = token.startsWith("Token ") ? token : `Token ${token}`;
       }
+      const url = `${API_BASE}?hierarchy=${encodeURIComponent(hierarchy)}&t=${Date.now()}`;
+      const response = await fetch(url, {
+        method: "GET",
+        headers,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      return Array.isArray(result?.data) ? result.data : [];
+    };
+
+    const fetchLocations = async () => {
+      setLoading(!(Array.isArray(cached) && cached.length));
+      setError("");
+
+      let locations = null;
+      let lastError = null;
+
+      // Up to 3 attempts: transient failures or an empty first response must
+      // not leave the dropdowns blank.
+      for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
+        try {
+          const data = await request();
+          if (cancelled) return;
+          if (data.length || attempt === 2) {
+            locations = data;
+            lastError = null;
+            break;
+          }
+        } catch (err) {
+          if (cancelled || err?.name === "AbortError") return;
+          lastError = err;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+      }
+
+      if (cancelled) return;
+
+      if (locations && (locations.length || !treeCacheRef.current[hierarchy]?.length)) {
+        treeCacheRef.current[hierarchy] = locations;
+        setTree(locations);
+
+        setSelected((previous) => {
+          const countryLevel = HIERARCHY_CONFIG[hierarchy]?.levels.find(
+            (level) => level.name === "country"
+          );
+          if (!countryLevel) return previous;
+          const indiaExists = locations.some(
+            (item) =>
+              String(item?.[countryLevel.field] || "").trim().toLowerCase() === "india"
+          );
+          if (!indiaExists) return previous;
+          return { ...previous, country: previous.country || DEFAULT_COUNTRY };
+        });
+      } else if (lastError) {
+        console.error("LOCATIONS API ERROR:", lastError);
+        // Keep whatever tree is already displayed.
+        setError(
+          treeCacheRef.current[hierarchy]?.length
+            ? ""
+            : lastError?.message || "Unable to fetch filter locations."
+        );
+      }
+
+      setLoading(false);
     };
 
     fetchLocations();
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [hierarchy, JSON.stringify(zonalHierarchyConfig?.levels || [])]);
+  }, [hierarchy]);
 
   /*
    * Restrict the tree according to the customer's/admin's
@@ -539,168 +711,88 @@ const FilterDashboard = ({
     const result = {};
     let current = filteredTree;
 
-    // Build the normal nested hierarchy first.
-    levels.forEach((level, index) => {
-      const values = [];
-      const seen = new Set();
-
-      (current || []).forEach((item) => {
-        const value = item?.[level.field];
-
-        if (
-          value !== undefined &&
-          value !== null &&
-          String(value).trim() !== "" &&
-          !seen.has(String(value))
-        ) {
-          seen.add(String(value));
-          values.push(String(value));
-        }
-      });
-
-      result[level.name] = values;
-
-      const selectedValue = selected[level.name];
-
-      if (!selectedValue || !level.childrenKey) {
-        for (let i = index + 1; i < levels.length; i++) {
-          result[levels[i].name] = [];
-        }
-        return;
-      }
-
-      const match = (current || []).find(
-        (item) =>
-          String(item?.[level.field] || "") ===
-          String(selectedValue)
-      );
-
-      current = match?.[level.childrenKey] || [];
-    });
-
-    // Special handling for branches created directly
-    // under a Taluka in the geographical hierarchy.
-    
     if (hierarchy === "GEOGRAPHICAL") {
-      let nodes = filteredTree;
-
-      const parentLevels = [
-        { name: "country", field: "country_name", key: "states" },
-        { name: "state", field: "state_name", key: "districts" },
-        { name: "district", field: "district_name", key: "talukas" },
-      ];
-
-      for (const parent of parentLevels) {
-        const match = (nodes || []).find(
-          (item) =>
-            String(item?.[parent.field] || "") ===
-            String(selected[parent.name] || "")
-        );
-
-        nodes = match?.[parent.key] || [];
-      }
-
-      const talukaNode = (nodes || []).find(
-        (item) =>
-          String(item?.taluka_name || "") ===
-          String(selected.taluka || "")
+      const country = (filteredTree || []).find(
+        (node) => String(node?.country_name || "") === String(selected.country || DEFAULT_COUNTRY)
+      ) || (filteredTree || [])[0];
+      result.country = country ? [country.country_name].filter(Boolean) : [];
+      const state = (country?.states || []).find(
+        (node) => String(node?.state_name || "") === String(selected.state || "")
       );
-
-      if (talukaNode) {
-        const cities = Array.isArray(talukaNode.cities)
-          ? talukaNode.cities
-          : [];
-
-        const directBranches = Array.isArray(talukaNode.branches)
-          ? talukaNode.branches
-          : [];
-
-        const selectedCity = cities.find(
-          (city) =>
-            String(city?.city_name || "") ===
-            String(selected.city || "")
-        );
-
-        const cityBranches = Array.isArray(selectedCity?.branches)
-          ? selectedCity.branches
-          : [];
-
-        const branches = [
-          ...directBranches,
-          ...cityBranches,
-        ];
-
-        const uniqueBranches = [];
-        const seen = new Set();
-
-        branches.forEach((branch) => {
-          const name = String(branch?.branch_name || "").trim();
-
-          if (name && !seen.has(name)) {
-            seen.add(name);
-            uniqueBranches.push(branch);
-          }
-        });
-
-        result.branch = uniqueBranches.map(
-          (branch) => String(branch.branch_name)
-        );
-
-        const selectedBranch = uniqueBranches.find(
-          (branch) =>
-            String(branch?.branch_name || "") ===
-            String(selected.branch || "")
-        );
-
-        const devices = getDevicesFromBranch(selectedBranch);
-
-        result.device = devices.map((device) => ({
-          value: getDeviceId(device),
-          label: getDeviceName(device),
-          ac_id: device?.ac_id || (typeof device === "string" ? device : ""),
-        }));
-      }
-    } else {
-      // Zonal hierarchy: locate the selected branch and its devices.
-      const branchIndex = levels.findIndex(
-        (level) => level.name === "branch"
+      result.state = (country?.states || []).map((node) => node.state_name).filter(Boolean);
+      result.district = (state?.districts || []).map((node) => node.district_name).filter(Boolean);
+      const district = (state?.districts || []).find(
+        (node) => String(node?.district_name || "") === String(selected.district || "")
       );
+      result.taluka = (district?.talukas || []).map((node) => node.taluka_name).filter(Boolean);
+      const taluka = (district?.talukas || []).find(
+        (node) => String(node?.taluka_name || "") === String(selected.taluka || "")
+      );
+      result.city = (taluka?.cities || []).map((node) => node.city_name).filter(Boolean);
 
-      let nodes = filteredTree;
-      let selectedBranch = null;
+      const directBranches = Array.isArray(taluka?.branches) ? taluka.branches : [];
+      const selectedCity = (taluka?.cities || []).find(
+        (node) => String(node?.city_name || "") === String(selected.city || "")
+      );
+      const cityBranches = Array.isArray(selectedCity?.branches) ? selectedCity.branches : [];
+      const branches = selected.city ? cityBranches : [...directBranches, ...cityBranches];
+      result.branch = branches.map((node) => node.branch_name).filter(Boolean);
 
-      for (let i = 0; i <= branchIndex; i++) {
-        const level = levels[i];
+      const branch = branches.find(
+        (node) => String(node?.branch_name || "") === String(selected.branch || "")
+      ) || findGeographicalBranch(filteredTree, selected);
 
-        const match = (nodes || []).find(
-          (item) =>
-            String(item?.[level.field] || "") ===
-            String(selected[level.name] || "")
-        );
-
-        if (!match) {
-          selectedBranch = null;
-          break;
-        }
-
-        if (level.name === "branch") {
-          selectedBranch = match;
-          break;
-        }
-
-        nodes = match?.[level.childrenKey] || [];
+      let physicalNodes = branch ? [branch] : [];
+      for (const level of levels) {
+        if (["country", "state", "district", "taluka", "city", "branch", "device"].includes(level.name)) continue;
+        const key = level.name === "building" ? "buildings" :
+          level.name === "floor" ? "floors" : "rooms";
+        const values = physicalNodes.flatMap((node) => Array.isArray(node?.[key]) ? node[key] : []);
+        result[level.name] = values.map((node) => node?.[level.field]).filter(Boolean);
+        const chosen = values.find((node) => String(node?.[level.field] || "") === String(selected[level.name] || ""));
+        physicalNodes = chosen ? [chosen] : [];
       }
 
-      const devices = getDevicesFromBranch(selectedBranch);
-
+      const devices = getDevicesForSelection(branch, selected);
       result.device = devices.map((device) => ({
         value: getDeviceId(device),
         label: getDeviceName(device),
         ac_id: device?.ac_id || (typeof device === "string" ? device : ""),
       }));
+      return result;
     }
 
+    // Zonal: traverse the selected Zone's own configured child-key chain.
+    levels.forEach((level) => {
+      const values = [];
+      const seen = new Set();
+      (current || []).forEach((item) => {
+        const value = item?.[level.field];
+        if (value !== undefined && value !== null && String(value).trim() && !seen.has(String(value))) {
+          seen.add(String(value));
+          values.push(String(value));
+        }
+      });
+      result[level.name] = values;
+      const selectedValue = selected[level.name];
+      if (!selectedValue || !level.childrenKey) {
+        current = [];
+        return;
+      }
+      const match = (current || []).find(
+        (item) => String(item?.[level.field] || "") === String(selectedValue)
+      );
+      current = Array.isArray(match?.[level.childrenKey]) ? match[level.childrenKey] : [];
+    });
 
+    const branchIndex = levels.findIndex((level) => level.name === "branch");
+    const branch = findZonalBranch(filteredTree, selected, levels.slice(0, branchIndex + 1));
+    const devices = getDevicesForSelection(branch, selected);
+    result.device = devices.map((device) => ({
+      value: getDeviceId(device),
+      label: getDeviceName(device),
+      ac_id: device?.ac_id || (typeof device === "string" ? device : ""),
+    }));
     return result;
   }, [filteredTree, levels, selected, hierarchy]);
 
@@ -710,6 +802,16 @@ const FilterDashboard = ({
     setSelected((previous) => {
       const next = { ...previous };
       let changed = false;
+
+      // Building / Floor / Room only exist once a Branch is resolved. If the
+      // path above them was cleared or changed, drop any stale selection so
+      // the dashboard never keeps filtering on a hidden level.
+      for (const name of ["building", "floor", "room"]) {
+        if (next[name] && !levels.some((level) => level.name === name)) {
+          next[name] = "";
+          changed = true;
+        }
+      }
 
       for (const level of levels) {
         const currentValue = String(
@@ -819,6 +921,17 @@ const FilterDashboard = ({
           lockedValues?.[child.name] || "";
       }
 
+      // Physical levels cascade: Building -> Floor -> Room. Changing any
+      // organisational level (or Branch) clears all of them, even when they
+      // are not part of the currently rendered levels.
+      const physicalOrder = ["building", "floor", "room"];
+      const physicalIndex = physicalOrder.indexOf(levelName);
+      physicalOrder.forEach((name, i) => {
+        if (levelName !== "device" && (physicalIndex === -1 || i > physicalIndex)) {
+          next[name] = lockedValues?.[name] || "";
+        }
+      });
+
       return next;
     });
   };
@@ -903,12 +1016,17 @@ const FilterDashboard = ({
         const parent = index > 0 ? levels[index - 1] : null;
         const isDevice = level.name === "device";
 
+        const geographicalBranchWithoutCity =
+          hierarchy === "GEOGRAPHICAL" &&
+          level.name === "branch" &&
+          Boolean(selected.taluka);
         const disabled =
           Boolean(locked) ||
           loading ||
           (isDevice
             ? !selected.branch
-            : index > 0 && !selected[parent.name]);
+            : index > 0 && !selected[parent.name] &&
+              !geographicalBranchWithoutCity);
 
         const options = isDevice
           ? optionsByLevel.device || []

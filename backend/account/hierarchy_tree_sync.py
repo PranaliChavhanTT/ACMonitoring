@@ -272,30 +272,62 @@ def sync_all_branches_to_trees():
 # Picker tree built from the database
 # ----------------------------------------------------------------------
 def _branch_node(branch):
+    """Serialize a branch, using prefetched physical records when available.
+
+    Dashboard geographical trees contain many branches. Reading floors,
+    buildings and rooms through related managers for every branch creates an
+    N+1 query pattern, so this helper accepts the `_filter_active_*` lists
+    populated by db_location_tree(). The fallback preserves existing callers.
+    """
+    prefetched_floors = getattr(branch, "_filter_active_floors", None)
+    floors = list(prefetched_floors) if prefetched_floors is not None else list(
+        branch.floors.filter(is_active=True)
+        .select_related("building")
+        .prefetch_related("rooms")
+        .order_by("name")
+    )
+
+    def floor_node(floor):
+        prefetched_rooms = getattr(floor, "_filter_active_rooms", None)
+        rooms = list(prefetched_rooms) if prefetched_rooms is not None else list(
+            floor.rooms.filter(is_active=True).order_by("name")
+        )
+        return {
+            "floor_id": floor.code,
+            "floor_name": floor.name,
+            "building_id": floor.building.code if floor.building_id else None,
+            "building_name": floor.building.name if floor.building_id else None,
+            "rooms": [
+                {"room_id": room.code, "room_name": room.name}
+                for room in rooms
+            ],
+            "devices": [],
+            "sites": [],
+        }
+
+    prefetched_buildings = getattr(branch, "_filter_active_buildings", None)
+    buildings_qs = prefetched_buildings if prefetched_buildings is not None else (
+        branch.buildings.filter(is_active=True).order_by("name")
+    )
+    buildings = []
+    for building in buildings_qs:
+        buildings.append({
+            "building_id": building.code,
+            "building_name": building.name,
+            "floors": [floor_node(floor) for floor in floors if floor.building_id == building.pk],
+        })
+
+    direct_floors = [floor_node(floor) for floor in floors if not floor.building_id]
+
     return {
         "branch_id": branch.code,
         "branch_name": branch.name,
         "customer_id": branch.customer_id,
         "address": getattr(branch, "address", "") or "",
         "pincode": getattr(branch, "pincode", "") or "",
-        "floors": [
-            {
-                "floor_id": f.code,
-                "floor_name": f.name,
-                "building_id": f.building.code if f.building_id else None,
-                "building_name": f.building.name if f.building_id else None,
-                "rooms": [
-                    {"room_id": room.code, "room_name": room.name}
-                    for room in f.rooms.filter(is_active=True).order_by("name")
-                ],
-                "sites": [],
-            }
-            for f in branch.floors.all().select_related("building").order_by("name")
-        ],
-        "buildings": [
-            {"building_id": b.code, "building_name": b.name}
-            for b in branch.buildings.filter(is_active=True).order_by("name")
-        ],
+        "floors": direct_floors if buildings else [floor_node(floor) for floor in floors],
+        "buildings": buildings,
+        "devices": [],
         "sites": [],
     }
 
@@ -317,9 +349,42 @@ def db_location_tree(hierarchy, customer):
     from .models import State, Zone
 
     if hierarchy == HierarchyType.GEOGRAPHICAL:
+        # Prefetch the complete geographical path and physical branch details.
+        # The previous nested related-manager loops issued queries for every
+        # state, district, taluka, city, branch, floor and room.
+        from django.db.models import Prefetch
+        from .models import District, Taluka, City, Branch, Floor, Building, Room
+
+        room_qs = Room.objects.filter(is_active=True).order_by("name")
+        floor_qs = Floor.objects.filter(is_active=True).select_related(
+            "building"
+        ).prefetch_related(
+            Prefetch("rooms", queryset=room_qs, to_attr="_filter_active_rooms")
+        ).order_by("name")
+        branch_qs = Branch.objects.filter(customer=customer).order_by("name").prefetch_related(
+            Prefetch("floors", queryset=floor_qs, to_attr="_filter_active_floors"),
+            Prefetch(
+                "buildings",
+                queryset=Building.objects.filter(is_active=True).order_by("name"),
+                to_attr="_filter_active_buildings",
+            ),
+        )
+        city_qs = City.objects.filter(is_active=True).order_by("name").prefetch_related(
+            Prefetch("branches", queryset=branch_qs, to_attr="_filter_active_branches")
+        )
+        taluka_qs = Taluka.objects.filter(is_active=True).order_by("name").prefetch_related(
+            Prefetch("cities", queryset=city_qs, to_attr="_filter_active_cities"),
+            Prefetch("branches", queryset=branch_qs, to_attr="_filter_active_branches"),
+        )
+        district_qs = District.objects.filter(is_active=True).order_by("name").prefetch_related(
+            Prefetch("talukas", queryset=taluka_qs, to_attr="_filter_active_talukas")
+        )
         states = State.objects.filter(
             customer=customer, is_active=True
-        ).select_related("country").order_by("name")
+        ).select_related("country").prefetch_related(
+            Prefetch("districts", queryset=district_qs, to_attr="_filter_active_districts")
+        ).order_by("name")
+
         state_nodes = []
         for st in states:
             st_node = {
@@ -327,29 +392,29 @@ def db_location_tree(hierarchy, customer):
                 "state_name": st.name,
                 "districts": [],
             }
-            for d in st.districts.filter(is_active=True).order_by("name"):
+            for d in getattr(st, "_filter_active_districts", []):
                 d_node = {
                     "district_id": str(d.pk),
                     "district_name": d.name,
                     "talukas": [],
                 }
-                for t in d.talukas.filter(is_active=True).order_by("name"):
+                for t in getattr(d, "_filter_active_talukas", []):
                     t_node = {
                         "taluka_id": str(t.pk),
                         "taluka_name": t.name,
                         "cities": [],
                         "branches": [
                             _branch_node(b)
-                            for b in t.branches.filter(customer=customer).order_by("name")
+                            for b in getattr(t, "_filter_active_branches", [])
                         ],
                     }
-                    for c in t.cities.filter(is_active=True).order_by("name"):
+                    for c in getattr(t, "_filter_active_cities", []):
                         t_node["cities"].append({
                             "city_id": str(c.pk),
                             "city_name": c.name,
                             "branches": [
                                 _branch_node(b)
-                                for b in c.branches.filter(customer=customer).order_by("name")
+                                for b in getattr(c, "_filter_active_branches", [])
                             ],
                         })
                     d_node["talukas"].append(t_node)
@@ -387,7 +452,7 @@ def db_location_tree(hierarchy, customer):
             include_circle = "circle" in zone_levels
             include_region = "region" in zone_levels
             include_division = "division" in zone_levels
-            z_node = {"zone_id": str(z.pk), "zone_name": z.name}
+            z_node = {"zone_id": str(z.pk), "zone_name": z.name, "hierarchy_config": z.hierarchy_config or customer.zonal_hierarchy_config or {}}
             if include_circle:
                 z_node["circles"] = []
                 for c in z.circles.filter(is_active=True).order_by("name"):
@@ -421,12 +486,29 @@ def db_location_tree(hierarchy, customer):
                                 ]
                             c_node["regions"].append(r_node)
                     else:
-                        c_node["branches"] = [
-                            _branch_node(b)
-                            for b in c.branches.filter(
-                                customer=customer
-                            ).order_by("name")
-                        ]
+                        if include_division:
+                            # Region can be an internal DB relationship while the
+                            # customer's visible hierarchy is Zone -> Circle -> Division.
+                            c_node["divisions"] = [
+                                {
+                                    "division_id": str(dv.pk),
+                                    "division_name": dv.name,
+                                    "branches": [
+                                        _branch_node(b)
+                                        for b in dv.branches.filter(customer=customer).order_by("name")
+                                    ],
+                                }
+                                for dv in Division.objects.filter(
+                                    region__circle=c, is_active=True
+                                ).order_by("name")
+                            ]
+                        else:
+                            c_node["branches"] = [
+                                _branch_node(b)
+                                for b in c.branches.filter(
+                                    customer=customer
+                                ).order_by("name")
+                            ]
                     z_node["circles"].append(c_node)
             elif include_region:
                 z_node["regions"] = []
@@ -460,10 +542,30 @@ def db_location_tree(hierarchy, customer):
                         ]
                     z_node["regions"].append(r_node)
             else:
-                z_node["branches"] = [
-                    _branch_node(b)
-                    for b in z.branches.filter(customer=customer).order_by("name")
-                ]
+                if include_division:
+                    # Expose divisions directly under Zone when Circle/Region
+                    # are hidden by the selected Zone's display configuration.
+                    zone_regions = Region.objects.filter(
+                        Q(zone=z) | Q(circle__zone=z), is_active=True
+                    )
+                    z_node["divisions"] = [
+                        {
+                            "division_id": str(dv.pk),
+                            "division_name": dv.name,
+                            "branches": [
+                                _branch_node(b)
+                                for b in dv.branches.filter(customer=customer).order_by("name")
+                            ],
+                        }
+                        for dv in Division.objects.filter(
+                            region__in=zone_regions, is_active=True
+                        ).order_by("name")
+                    ]
+                else:
+                    z_node["branches"] = [
+                        _branch_node(b)
+                        for b in z.branches.filter(customer=customer).order_by("name")
+                    ]
             zone_nodes.append(z_node)
 
         return [{

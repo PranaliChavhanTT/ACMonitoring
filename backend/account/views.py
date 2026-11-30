@@ -202,7 +202,7 @@ def _remove_device_entries_from_tree(tree, identifiers):
 
             for key in (
                 "states", "districts", "talukas", "cities", "zones",
-                "circles", "regions", "divisions", "branches", "floors", "sites",
+                "circles", "regions", "divisions", "branches", "buildings", "floors", "rooms", "sites",
             ):
                 children = node.get(key)
                 if isinstance(children, list):
@@ -406,21 +406,107 @@ def _find_branch_node_for_db_branch(tree, branch, hierarchy=None):
     return None, {}
 
 
+def _iter_all_branch_nodes(tree):
+    """Yield every branch node in a location tree, whatever its depth.
+
+    Branches can hang off a zone, circle, region, division, state, district,
+    taluka or city depending on the customer's hierarchy configuration, so we
+    walk the tree generically instead of assuming one fixed path.
+    """
+    stack = [tree]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, list):
+            stack.extend(current)
+        elif isinstance(current, dict):
+            if "branch_name" in current and "branch_id" in current:
+                yield current
+                continue  # do not descend into a branch
+            stack.extend(v for v in current.values() if isinstance(v, (list, dict)))
+
+
+def _device_tree_item(device, branch):
+    return {
+        # Keep the 3TP identifier in `id` for existing filter consumers,
+        # and always expose ac_id as the stable application identifier.
+        "id": device.tpt_device_id or device.ac_id,
+        "ac_id": device.ac_id,
+        "device_name": device.device_name or device.ac_id,
+        "name": device.device_name or device.ac_id,
+        "label": device.device_name or device.ac_id,
+        "local_device_id": str(device.pk),
+        "tpt_device_id": device.tpt_device_id or "",
+        "thingsboard_device_id": device.tpt_device_id or "",
+        "device_id": device.tpt_device_id or "",
+        "status": device.status,
+        "site_id": str(device.site_id or ""),
+        "site_name": device.site.name if device.site_id and device.site else "",
+        "branch_id": branch.code or "",
+        "db_branch_id": str(branch.pk),
+        "branch_code": branch.code or "",
+        "branch_name": branch.name,
+        "building_id": str(device.building_id or ""),
+        "building_name": device.building.name if device.building_id else "",
+        "floor_id": str(device.floor_id or ""),
+        "floor_name": device.floor.name if device.floor_id else "",
+        "room_id": str(device.room_id or ""),
+        "room_name": device.room.name if device.room_id else "",
+        "customer_id": str(branch.customer_id or ""),
+        "customer_name": branch.customer.company if branch.customer_id else "",
+    }
+
+
 def _attach_devices_to_tree(tree, user):
-    """Derive branch.devices from scoped DB assignments for every tree response."""
+    """Derive devices for every branch/building/floor/room node from scoped
+    DB assignments.
+
+    * branch.devices   -> every AC in the branch (unchanged behaviour)
+    * building.devices -> every AC in that building
+    * floor.devices    -> every AC on that floor
+    * room.devices     -> every AC in that room
+    Each of those nodes also gets a `device_count`.
+    """
     branch_nodes = []
     seen_nodes = set()
+
+    def register(node):
+        marker = id(node)
+        if marker in seen_nodes:
+            return
+        seen_nodes.add(marker)
+        node["devices"] = []
+        node["device_count"] = 0
+        branch_nodes.append(node)
+
     for hierarchy in ("GEOGRAPHICAL", "ZONAL"):
-        for node, context in iter_branches(tree, hierarchy):
-            marker = id(node)
-            if marker in seen_nodes:
-                continue
-            seen_nodes.add(marker)
-            node["devices"] = []
-            branch_nodes.append((hierarchy, node, context))
+        for node, _ctx in iter_branches(tree, hierarchy):
+            register(node)
+    for node in _iter_all_branch_nodes(tree):
+        register(node)
+
+    # Reset physical nodes and index them by id/code, per branch.
+    physical_index = {}
+    for branch_node in branch_nodes:
+        index = {"building": {}, "floor": {}, "room": {}}
+        floors = list(branch_node.get("floors") or [])
+        for building in branch_node.get("buildings") or []:
+            building["devices"] = []
+            building["device_count"] = 0
+            index["building"][str(building.get("building_id") or "")] = building
+            floors.extend(building.get("floors") or [])
+        for floor in floors:
+            floor["devices"] = []
+            floor["device_count"] = 0
+            index["floor"][str(floor.get("floor_id") or "")] = floor
+            for room in floor.get("rooms") or []:
+                room["devices"] = []
+                room["device_count"] = 0
+                index["room"][str(room.get("room_id") or "")] = room
+        physical_index[id(branch_node)] = index
 
     devices = accessible_devices(user).select_related(
         "branch", "branch__customer",
+        "building", "floor", "room",
         "branch__city__taluka__district__state",
         "branch__taluka__district__state",
         "branch__division__region__circle__zone",
@@ -429,6 +515,15 @@ def _attach_devices_to_tree(tree, user):
         "site__branch__taluka__district__state",
         "site__branch__division__region__circle__zone",
     ).order_by("ac_id")
+
+    # Build the lookup once. The previous implementation walked the complete
+    # hierarchy for every AC, which became expensive for large customer trees.
+    branch_node_index = {}
+    for node in branch_nodes:
+        branch_code = str(node.get("branch_id") or "")
+        customer_key = str(node.get("customer_id") or "")
+        if branch_code:
+            branch_node_index[(customer_key, branch_code)] = node
 
     for device in devices:
         branch = device.branch if device.branch_id else (
@@ -439,33 +534,39 @@ def _attach_devices_to_tree(tree, user):
         if branch is None:
             continue
 
-        hierarchy = _branch_hierarchy_type(branch)
-        node, context = _find_branch_node_for_db_branch(tree, branch, hierarchy)
+        customer_key = str(branch.customer_id or "")
+        branch_code = str(branch.code or "")
+        node = branch_node_index.get((customer_key, branch_code))
+        if node is None:
+            # Compatibility fallback for older branch records whose code was
+            # not copied into the hierarchy node.
+            hierarchy = _branch_hierarchy_type(branch)
+            node, _ = _find_branch_node_for_db_branch(tree, branch, hierarchy)
         if node is None:
             continue
 
-        node.setdefault("devices", []).append({
-            # Keep the 3TP identifier in `id` for existing filter consumers,
-            # and always expose ac_id as the stable application identifier.
-            "id": device.tpt_device_id or device.ac_id,
-            "ac_id": device.ac_id,
-            "device_name": device.device_name or device.ac_id,
-            "name": device.device_name or device.ac_id,
-            "label": device.device_name or device.ac_id,
-            "local_device_id": str(device.pk),
-            "tpt_device_id": device.tpt_device_id or "",
-            "thingsboard_device_id": device.tpt_device_id or "",
-            "device_id": device.tpt_device_id or "",
-            "status": device.status,
-            "site_id": str(device.site_id or ""),
-            "site_name": device.site.name if device.site_id and device.site else "",
-            "branch_id": str(context.get("branch_id", "")),
-            "db_branch_id": str(branch.pk),
-            "branch_code": branch.code or "",
-            "branch_name": branch.name,
-            "customer_id": str(branch.customer_id or ""),
-            "customer_name": branch.customer.company if branch.customer_id else "",
-        })
+        item = _device_tree_item(device, branch)
+        node.setdefault("devices", []).append(item)
+        node["device_count"] = len(node["devices"])
+
+        # Place the AC under its Building / Floor / Room nodes too. Physical
+        # nodes are keyed by their DB code (see hierarchy_tree_sync).
+        index = physical_index.get(id(node))
+        if index:
+            building = device.building or (
+                device.floor.building if device.floor_id and device.floor.building_id else None
+            )
+            targets = []
+            if building is not None:
+                targets.append(index["building"].get(str(building.code)))
+            if device.floor_id:
+                targets.append(index["floor"].get(str(device.floor.code)))
+            if device.room_id:
+                targets.append(index["room"].get(str(device.room.code)))
+            for target in targets:
+                if target is not None:
+                    target["devices"].append(item)
+                    target["device_count"] = len(target["devices"])
 
     return tree
 
@@ -4290,36 +4391,91 @@ def _zonal_database_tree(user, customer_id=None):
     return ownership.attach_owner_details(_attach_devices_to_tree(tree, user))
 
 
-def _scoped_tree(location_file, user, customer_id=None, hierarchy=None):
-    """Load a hierarchy tree from its authoritative source.
+def _merge_geographical_customer_trees(trees):
+    """Merge customer-specific DB trees without losing branch ownership.
 
-    ZONAL data is always assembled from customer-owned database rows. The
-    legacy JSON file is intentionally not read for picker or dashboard data.
-    GEOGRAPHICAL keeps its existing JSON-backed behaviour.
+    Index each sibling collection once. The former implementation scanned
+    the growing target list for every incoming state/district/taluka/city/
+    branch, which became quadratic as customer hierarchies grew.
     """
-    if str(hierarchy or "").strip().upper() == "ZONAL":
-        return _zonal_database_tree(user, customer_id)
+    child_keys = ("states", "districts", "talukas", "cities", "branches")
 
-    tree = load_location_tree(location_file)
-    picker_customer = None
-    if customer_id not in (None, ""):
-        if user.role == Role.CUSTOMER:
-            picker_customer = Customer.objects.filter(pk=user.customer_id).first()
-        elif user.role == Role.ORG_SUPER_ADMIN:
-            picker_customer = Customer.objects.filter(
-                pk=customer_id, organization_id=user.organization_id
-            ).first()
-        elif user.role in (Role.BR_ADMIN, Role.ENGINEER):
-            if str(customer_id) == str(user.customer_id):
-                picker_customer = Customer.objects.filter(pk=user.customer_id).first()
+    def identity_for(node, level_key):
+        if level_key == "branch":
+            branch_id = str(node.get("branch_id") or "")
+            customer_id = str(node.get("customer_id") or "")
+            return (branch_id, customer_id) if branch_id else None
+        name = str(node.get(f"{level_key}_name") or "").strip().casefold()
+        return name or None
 
-    if picker_customer is not None and hierarchy == "GEOGRAPHICAL":
-        from .hierarchy_tree_sync import db_location_tree
-        tree = db_location_tree("GEOGRAPHICAL", picker_customer)
-        return ownership.attach_owner_details(_attach_devices_to_tree(tree, user))
+    def merge_nodes(target, incoming, level_key):
+        index = {}
+        for item in target:
+            identity = identity_for(item, level_key)
+            if identity is not None:
+                index[identity] = item
 
+        next_level_by_child = {
+            "states": "state", "districts": "district",
+            "talukas": "taluka", "cities": "city", "branches": "branch",
+        }
+        for source in incoming or []:
+            if not isinstance(source, dict):
+                continue
+            identity = identity_for(source, level_key)
+            match = index.get(identity) if identity is not None else None
+            if match is None:
+                match = dict(source)
+                target.append(match)
+                if identity is not None:
+                    index[identity] = match
+                continue
+            for child_key in child_keys:
+                source_children = source.get(child_key)
+                if isinstance(source_children, list):
+                    match.setdefault(child_key, [])
+                    merge_nodes(match[child_key], source_children, next_level_by_child[child_key])
+
+    merged = [{"country_id": "IND", "country_name": "India", "states": []}]
+    for tree in trees:
+        root = next((n for n in (tree or []) if isinstance(n, dict) and n.get("states") is not None), None)
+        if root:
+            merge_nodes(merged[0]["states"], root.get("states") or [], "state")
+    return merged
+
+
+def _geographical_database_tree(user, customer_id=None):
+    """Build dashboard geographical filters from DB rows for the user's scope."""
+    from .hierarchy_tree_sync import db_location_tree
+
+    customers = Customer.objects.filter(is_active=True, hierarchy_type="GEOGRAPHICAL")
+    if user.role == Role.ORG_SUPER_ADMIN:
+        customers = customers.filter(organization_id=user.organization_id)
+        if customer_id not in (None, ""):
+            customers = customers.filter(pk=customer_id)
+    elif user.role in (Role.CUSTOMER, Role.BR_ADMIN, Role.ENGINEER):
+        if not user.customer_id or (customer_id not in (None, "") and str(customer_id) != str(user.customer_id)):
+            customers = customers.none()
+        else:
+            customers = customers.filter(pk=user.customer_id)
+    else:
+        customers = customers.none()
+
+    trees = [db_location_tree("GEOGRAPHICAL", customer) for customer in customers]
+    trees = [tree for tree in trees if tree]
+    tree = _merge_geographical_customer_trees(trees)
     tree = ownership.filter_tree_for_user(tree, user)
     return ownership.attach_owner_details(_attach_devices_to_tree(tree, user))
+
+
+def _scoped_tree(location_file, user, customer_id=None, hierarchy=None):
+    """Load dashboard filter hierarchy from customer-scoped DB records."""
+    hierarchy = str(hierarchy or "").strip().upper()
+    if hierarchy == "ZONAL":
+        return _zonal_database_tree(user, customer_id)
+    if hierarchy in ("", "GEOGRAPHICAL"):
+        return _geographical_database_tree(user, customer_id)
+    return _geographical_database_tree(user, customer_id)
 
 
 def _empty_picker_message(request, data):
@@ -4649,7 +4805,9 @@ GEOGRAPHICAL_FIELDS = [
     "taluka_id", "taluka_name",
     "city_id", "city_name",
     "branch_id", "branch_name",
+    "building_id", "building_name",
     "floor_id", "floor_name",
+    "room_id", "room_name",
     "site_id",
 ]
 
@@ -4659,7 +4817,9 @@ ZONAL_FIELDS = [
     "region_id", "region_name",
     "division_id", "division_name",
     "branch_id", "branch_name",
+    "building_id", "building_name",
     "floor_id", "floor_name",
+    "room_id", "room_name",
     "site_id",
 ]
 
@@ -4676,7 +4836,12 @@ def resolve_ac_location(ac_id, device_map):
                 "site__branch__taluka__district__state",
                 "site__branch__city__taluka__district__state",
                 "site__branch__division__region__circle__zone",
-                "site__floor",
+                "site__floor__building",
+                "site__building",
+                "site__room",
+                "floor__building",
+                "building",
+                "room",
             )
             .filter(ac_id=ac_id)
             .first()
@@ -4688,6 +4853,21 @@ def resolve_ac_location(ac_id, device_map):
 
             if branch is None and site is not None:
                 branch = site.branch
+
+            # Physical location: the AC's own Building/Floor/Room (set when it
+            # is assigned to a branch) wins; legacy Site values are the fallback.
+            p_floor = device.floor or (site.floor if site and site.floor_id else None)
+            p_building = device.building or (site.building if site and site.building_id else None) \
+                or (p_floor.building if p_floor is not None and p_floor.building_id else None)
+            p_room = device.room or (site.room if site and site.room_id else None)
+            phys = {
+                "floor_id": str(p_floor.pk) if p_floor else "",
+                "floor_name": p_floor.name if p_floor else "",
+                "building_id": str(p_building.pk) if p_building else "",
+                "building_name": p_building.name if p_building else "",
+                "room_id": str(p_room.pk) if p_room else "",
+                "room_name": p_room.name if p_room else "",
+            }
 
             if branch is not None:
                 geo, zon = {}, {}
@@ -4718,14 +4898,7 @@ def resolve_ac_location(ac_id, device_map):
                         "city_name": city_name,
                         "branch_id": str(branch.id),
                         "branch_name": branch.name,
-                        "floor_id": (
-                            str(site.floor_id)
-                            if site and site.floor_id else ""
-                        ),
-                        "floor_name": (
-                            site.floor.name
-                            if site and site.floor_id else ""
-                        ),
+                        **phys,
                     }
                     hierarchy_type = "GEOGRAPHICAL"
 
@@ -4747,14 +4920,7 @@ def resolve_ac_location(ac_id, device_map):
                         "division_name": division.name if division and "division" in levels else "",
                         "branch_id": str(branch.id),
                         "branch_name": branch.name,
-                        "floor_id": (
-                            str(site.floor_id)
-                            if site and site.floor_id else ""
-                        ),
-                        "floor_name": (
-                            site.floor.name
-                            if site and site.floor_id else ""
-                        ),
+                        **phys,
                     }
                     hierarchy_type = "ZONAL"
 
@@ -4766,7 +4932,7 @@ def resolve_ac_location(ac_id, device_map):
                         "device_name": device.device_name or device.ac_id,
                         "location_type": (
                             "FLOOR"
-                            if site and site.floor_id
+                            if phys["floor_id"]
                             else "BRANCH"
                         ),
                         "hierarchy_type": hierarchy_type,
@@ -4833,7 +4999,9 @@ def filter_by_location(data, request):
     division = request.GET.get("division", "").strip()
     city     = request.GET.get("city", "").strip()
     branch   = request.GET.get("branch", "").strip()
+    building = request.GET.get("building", "").strip()
     floor    = request.GET.get("floor", "").strip()
+    room     = request.GET.get("room", "").strip()
     selected_device_id = (
         request.GET.get("device_id") or request.GET.get("selectedDeviceId")
         or request.GET.get("device") or ""
@@ -4841,7 +5009,7 @@ def filter_by_location(data, request):
     selected_ac_id = (request.GET.get("ac_id") or "").strip()
 
     if not any([hierarchy, zone, state, district, taluka, circle,
-                region, division, city, branch, floor, selected_device_id, selected_ac_id]):
+                region, division, city, branch, building, floor, room, selected_device_id, selected_ac_id]):
         return data
 
     device_map = build_device_location_map()
@@ -4876,7 +5044,9 @@ def filter_by_location(data, request):
                 and matches(geo.get("taluka_name", ""),   taluka)
                 and matches(geo.get("city_name", ""),     city)
                 and matches(geo.get("branch_name", ""),   branch)
+                and matches(geo.get("building_name", ""), building)
                 and matches(geo.get("floor_name", ""),    floor)
+                and matches(geo.get("room_name", ""),     room)
             )
 
         if hierarchy == "ZONAL":
@@ -4888,11 +5058,15 @@ def filter_by_location(data, request):
                 and matches(zon.get("region_name", ""),   region)
                 and matches(zon.get("division_name", ""), division)
                 and matches(zon.get("branch_name", ""),   branch)
+                and matches(zon.get("building_name", ""), building)
                 and matches(zon.get("floor_name", ""),    floor)
+                and matches(zon.get("room_name", ""),     room)
             )
 
         branch_name = geo.get("branch_name") or zon.get("branch_name") or ""
         floor_name  = geo.get("floor_name") or zon.get("floor_name") or ""
+        building_name = geo.get("building_name") or zon.get("building_name") or ""
+        room_name   = geo.get("room_name") or zon.get("room_name") or ""
 
         return (
             matches(geo.get("state_name", ""),    state)
@@ -4905,6 +5079,8 @@ def filter_by_location(data, request):
             and matches(zon.get("division_name", ""), division)
             and matches(branch_name, branch)
             and matches(floor_name, floor)
+            and matches(building_name, building)
+            and matches(room_name, room)
         )
 
     return [record for record in data if keep(record)]
@@ -6746,7 +6922,6 @@ class RoomListView(generics.ListCreateAPIView):
 
 class FloorListView(generics.ListCreateAPIView):
     serializer_class = FloorSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
         branch = serializer.validated_data["branch"]
@@ -8091,6 +8266,9 @@ def assign_device_to_site(request):
             site.save(update_fields=["branch"])
         device.site = site
         device.branch = resolved_branch
+        device.building = site.building or (site.floor.building if site.floor_id else None)
+        device.floor = site.floor
+        device.room = site.room
         device.assigned_by = user
         default_admin = None
         if resolved_branch and not device.assigned_admin_id:
@@ -8109,7 +8287,7 @@ def assign_device_to_site(request):
 
         if default_admin:
             device.assigned_admin_id = default_admin
-        device.save(update_fields=["site", "branch", "assigned_by", "assigned_admin", "updated_at"])
+        device.save(update_fields=["site", "branch", "building", "floor", "room", "assigned_by", "assigned_admin", "updated_at"])
         SiteDeviceMapping.objects.filter(device=device).exclude(site=site).update(is_active=False)
         SiteDeviceMapping.objects.update_or_create(site=site, device=device, defaults={"is_active": True})
         if customer:
@@ -8910,9 +9088,40 @@ def assign_device_to_branch(request):
         # --------------------------------------------------
         # 4. Assign device to branch
         # --------------------------------------------------
+        # --------------------------------------------------
+        # Physical location inside the branch (Building/Floor/Room)
+        # --------------------------------------------------
+        building_ref = request.data.get("building_id")
+        floor_ref = request.data.get("floor_id")
+        room_ref = request.data.get("room_id")
+
+        building_obj = _resolve_location(Building, building_ref, branch=branch)
+        floor_obj = _resolve_location(Floor, floor_ref, branch=branch)
+        room_obj = _resolve_location(Room, room_ref, floor__branch=branch)
+
+        if building_ref not in (None, "", "null", "undefined") and building_obj is None:
+            return JsonResponse({"error": "Building not found in the selected branch."}, status=400)
+        if floor_ref not in (None, "", "null", "undefined") and floor_obj is None:
+            return JsonResponse({"error": "Floor not found in the selected branch."}, status=400)
+        if room_ref not in (None, "", "null", "undefined") and room_obj is None:
+            return JsonResponse({"error": "Room not found in the selected branch."}, status=400)
+
+        # Derive missing parents from the most specific child supplied.
+        if room_obj and not floor_obj:
+            floor_obj = room_obj.floor
+        if floor_obj and not building_obj and floor_obj.building_id:
+            building_obj = floor_obj.building
+        if room_obj and floor_obj and room_obj.floor_id != floor_obj.pk:
+            return JsonResponse({"error": "The selected Room does not belong to the selected Floor."}, status=400)
+        if floor_obj and building_obj and floor_obj.building_id != building_obj.pk:
+            return JsonResponse({"error": "The selected Floor does not belong to the selected Building."}, status=400)
+
         with transaction.atomic():
 
             device.branch = branch
+            device.building = building_obj
+            device.floor = floor_obj
+            device.room = room_obj
             device.site = None
             device.assigned_by = user
 
@@ -8944,6 +9153,9 @@ def assign_device_to_branch(request):
             device.save(
                 update_fields=[
                     "branch",
+                    "building",
+                    "floor",
+                    "room",
                     "site",
                     "assigned_by",
                     "assigned_admin",
@@ -8991,7 +9203,13 @@ def assign_device_to_branch(request):
                 "branch_id": str(branch.pk),
                 "branch_name": branch.name,
                 "hierarchy_type": branch.customer.hierarchy_type or "",
-                "location_type": "DIRECT_BRANCH",
+                "location_type": "FLOOR" if floor_obj else "DIRECT_BRANCH",
+                "building_id": str(building_obj.pk) if building_obj else "",
+                "building_name": building_obj.name if building_obj else "",
+                "floor_id": str(floor_obj.pk) if floor_obj else "",
+                "floor_name": floor_obj.name if floor_obj else "",
+                "room_id": str(room_obj.pk) if room_obj else "",
+                "room_name": room_obj.name if room_obj else "",
             })
 
             # Geographical hierarchy.
