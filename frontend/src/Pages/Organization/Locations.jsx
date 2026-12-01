@@ -33,27 +33,64 @@ const authHeaders = () => {
     };
 };
 
+// const fetchJSON = async (url, options = {}) => {
+//     const response = await fetch(url, {
+//         ...options,
+//         headers: { ...authHeaders(), ...(options.headers || {}) },
+//         cache: "no-store",
+//     });
+//     const raw = await response.text();
+//     let result = {};
+//     try {
+//         result = raw ? JSON.parse(raw) : {};
+//     } catch {
+//         result = { raw_response: raw };
+//     }
+//     if (!response.ok) {
+//         throw new Error(
+//             result?.message || result?.detail || result?.error ||
+//             result?.raw_response || `HTTP ${response.status}`
+//         );
+//     }
+//     return result;
+// };
+
+
+
 const fetchJSON = async (url, options = {}) => {
     const response = await fetch(url, {
         ...options,
         headers: { ...authHeaders(), ...(options.headers || {}) },
         cache: "no-store",
     });
+
     const raw = await response.text();
+
     let result = {};
+
     try {
         result = raw ? JSON.parse(raw) : {};
     } catch {
         result = { raw_response: raw };
     }
+
     if (!response.ok) {
-        throw new Error(
-            result?.message || result?.detail || result?.error ||
-            result?.raw_response || `HTTP ${response.status}`
-        );
+        const errorMessage =
+            result?.message ||
+            result?.detail ||
+            result?.error ||
+            (Array.isArray(result?.non_field_errors)
+                ? result.non_field_errors.join(", ")
+                : result?.non_field_errors) ||
+            result?.raw_response ||
+            `HTTP ${response.status}`;
+
+        throw new Error(errorMessage);
     }
+
     return result;
 };
+
 
 const getList = (response) => {
     if (Array.isArray(response)) return response;
@@ -953,7 +990,7 @@ function Locations () {
             hierarchy_type: customerHierarchy,
             name: branchForm.name.trim(),
             code: branchForm.code.trim().toUpperCase(),
-            ifsc: branchForm.ifsc.trim().toUpperCase(),   // <-- added
+            ifsc: branchForm.ifsc.trim().toUpperCase(),
             address: branchForm.address.trim(),
             pincode: branchForm.pincode.trim(),
             latitude: branchForm.latitude === "" ? null : Number(branchForm.latitude),
@@ -973,8 +1010,6 @@ function Locations () {
                 setFormError(`Select ${hierarchyLabel(missingParent)} before creating the branch.`);
                 return;
             }
-            // Send only configured parent levels. The backend validates that
-            // these records belong to this customer and form the correct chain.
             zonalParentLevels.forEach((level) => {
                 payload[`${level}_id`] = hierarchySelection[level];
             });
@@ -1538,8 +1573,8 @@ function Locations () {
                         </div>
                         <form onSubmit={saveBranchChanges}>
                             <div className="site-form-grid">
-                                <div className="form-group"><label>Branch Name *</label><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required /></div>
-                                <div className="form-group"><label>Branch Code *</label><input value={editForm.code} onChange={(e) => setEditForm({ ...editForm, code: e.target.value.toUpperCase() })} required /></div>
+                                <div className="form-group"><label>Branch Name *</label><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
+                                <div className="form-group"><label>Branch Code *</label><input value={editForm.code} onChange={(e) => setEditForm({ ...editForm, code: e.target.value.toUpperCase() })} /></div>
                                 <div className="form-group"><label>IFSC Code</label><input value={editForm.ifsc_code} onChange={(e) => setEditForm({ ...editForm, ifsc_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11) })} maxLength={11} placeholder="e.g. HDFC0001234" /></div>
                                 <div className="form-group"><label>Pincode</label><input value={editForm.pincode} onChange={(e) => setEditForm({ ...editForm, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} inputMode="numeric" maxLength={6} /></div>
                                 <div className="form-group full-width"><label>Address</label><textarea rows={3} value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} /></div>
@@ -1649,7 +1684,7 @@ function Locations () {
                         {String(currentUser?.role ?? currentUser?.user_role ?? "").toUpperCase() === "ORG_SUPER_ADMIN" && (
                         <div className="form-group full-width">
                             <label>Customer *</label>
-                            <select value={selectedCustomer} onChange={(e) => { setHierarchySelection(EMPTY_SELECTION); setCustomerHierarchy(""); setCustomerLocationTree([]); setSelectedCustomer(e.target.value); }} required>
+                            <select value={selectedCustomer} onChange={(e) => { setHierarchySelection(EMPTY_SELECTION); setCustomerHierarchy(""); setCustomerLocationTree([]); setSelectedCustomer(e.target.value); }}>
                             <option value="">Select customer</option>
                             {customers.map((customer) => <option key={getItemId(customer)} value={getItemId(customer)}>{getItemLabel(customer)}</option>)}
                             </select>
@@ -1662,7 +1697,7 @@ function Locations () {
                         {hierarchyFields.map(([key, label]) => (
                         <div className="form-group" key={key}>
                             <label>{label} *</label>
-                            <select value={hierarchySelection[key]} onChange={(e) => handleHierarchyChange(key, e.target.value)} required>
+                            <select value={hierarchySelection[key]} onChange={(e) => handleHierarchyChange(key, e.target.value)}>
                             <option value="">Select {label.toLowerCase()}</option>
                                 {getHierarchyOptions(key).map((item) => (
                                     <option key={nodeId(item, key)} value={nodeId(item, key)}>{nodeName(item, key)}</option>
@@ -1685,8 +1720,8 @@ function Locations () {
                                 {renderGeoSelectors(branchGeographicalType, branchGeoDraft, setBranchGeoDraft, "branch")}
                             </div>
                         )} */}
-                        <div className="form-group"><label>Branch Name *</label><input value={branchForm.name} onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })} required placeholder="Enter branch name" /></div>
-                        <div className="form-group"><label>Branch Code *</label><input value={branchForm.code} onChange={(e) => setBranchForm({ ...branchForm, code: e.target.value.toUpperCase() })} required placeholder="Unique branch code" /></div>
+                        <div className="form-group"><label>Branch Name *</label><input value={branchForm.name} onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })} placeholder="Enter branch name" /></div>
+                        <div className="form-group"><label>Branch Code *</label><input value={branchForm.code} onChange={(e) => setBranchForm({ ...branchForm, code: e.target.value.toUpperCase() })} placeholder="Unique branch code" /></div>
                         <div className="form-group">
                             <label>IFSC Code *</label>
                             <input
@@ -1796,7 +1831,7 @@ function Locations () {
                                         {physicalModalType === "floor" && (
                                             <div className="form-group full-width">
                                                 <label>Building *</label>
-                                                <select value={physicalModalForm.building} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, building: e.target.value }))} required>
+                                                <select value={physicalModalForm.building} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, building: e.target.value }))} >
                                                     <option value="">Select building</option>
                                                     {physicalBuildings.map((item) => <option key={getItemId(item)} value={getItemId(item)}>{getItemLabel(item)}</option>)}
                                                 </select>
@@ -1810,14 +1845,14 @@ function Locations () {
                                                     <select value={physicalModalForm.building} onChange={(e) => {
                                                         const building = e.target.value;
                                                         setPhysicalModalForm((old) => ({ ...old, building, floor: "" }));
-                                                    }} required>
+                                                    }}>
                                                         <option value="">Select building</option>
                                                         {physicalBuildings.map((item) => <option key={getItemId(item)} value={getItemId(item)}>{getItemLabel(item)}</option>)}
                                                     </select>
                                                 </div>
                                                 <div className="form-group full-width">
                                                     <label>Floor *</label>
-                                                    <select value={physicalModalForm.floor} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, floor: e.target.value }))} required>
+                                                    <select value={physicalModalForm.floor} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, floor: e.target.value }))}>
                                                         <option value="">Select floor</option>
                                                         {physicalFloors.filter((item) => !physicalModalForm.building || String(item.building?.id ?? item.building ?? item.building_id ?? "") === String(physicalModalForm.building)).map((item) => <option key={getItemId(item)} value={getItemId(item)}>{getItemLabel(item)}</option>)}
                                                     </select>
@@ -1827,11 +1862,11 @@ function Locations () {
                                         )}
                                         <div className="form-group">
                                             <label>{physicalModalType.charAt(0).toUpperCase() + physicalModalType.slice(1)} Name *</label>
-                                            <input value={physicalModalForm.name} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, name: e.target.value }))} placeholder={`Enter ${physicalModalType} name`} required />
+                                            <input value={physicalModalForm.name} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, name: e.target.value }))} placeholder={`Enter ${physicalModalType} name`} />
                                         </div>
                                         <div className="form-group">
                                             <label>{physicalModalType.charAt(0).toUpperCase() + physicalModalType.slice(1)} Code *</label>
-                                            <input value={physicalModalForm.code} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, code: e.target.value.toUpperCase() }))} placeholder={`Enter ${physicalModalType} code`} required />
+                                            <input value={physicalModalForm.code} onChange={(e) => setPhysicalModalForm((old) => ({ ...old, code: e.target.value.toUpperCase() }))} placeholder={`Enter ${physicalModalType} code`} />
                                         </div>
                                     </>
                                 )}

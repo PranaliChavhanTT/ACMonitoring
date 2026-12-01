@@ -5608,15 +5608,18 @@
                                         "city_id": "AS-D01-T01-C01",
                                         "city_name": "Guwahati",
                                         "branches": [
-                                        {
-                                            "branch_id": "AS-B01",
-                                            "branch_name": "Guwahati Branch 01",
-                                            "floors": [
-                                                {
-                                                    "floor_id": "AS-B01-F01",
-                                                    "floor_name": "Floor-01"
-                                                }
-                                            ]                                            }
+                                            {
+                                                "branch_id": "AS-B01",
+                                                "branch_name": "Guwahati Branch 01",
+                                                "floors": [
+                                                    {
+                                                        "floor_id": "AS-B01-F01",
+                                                        "floor_name": "Floor-01",
+                                                        "sites": []
+                                                    }
+                                                ],
+                                                "sites": []
+                                            }
                                         ]
                                     }
                                 ]
@@ -30373,23 +30376,6 @@
                                         "engineer_ids": [],
                                         "devices": [
                                             {
-                                                "ac_id": "TEST-AC-01",
-                                                "device_name": "TEST-AC-01",
-                                                "name": "TEST-AC-01",
-                                                "label": "TEST-AC-01",
-                                                "tpt_device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
-                                                "thingsboard_device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
-                                                "device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
-                                                "id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
-                                                "local_device_id": "2fed1e6b-7916-404f-9d6a-a71d255b03df",
-                                                "branch_id": "KD-01",
-                                                "db_branch_id": "ad28e867-87c6-4cdf-a3fd-23430ec2ac8d",
-                                                "branch_code": "KD-01",
-                                                "customer_id": "12",
-                                                "customer_name": "ICICI",
-                                                "status": "ON"
-                                            },
-                                            {
                                                 "ac_id": "TEST-AC-03",
                                                 "device_name": "TEST-AC-03",
                                                 "name": "TEST-AC-03",
@@ -30422,6 +30408,23 @@
                                                 "customer_id": "12",
                                                 "customer_name": "ICICI",
                                                 "status": "OFFLINE"
+                                            },
+                                            {
+                                                "ac_id": "TEST-AC-01",
+                                                "device_name": "TEST-AC-01",
+                                                "name": "TEST-AC-01",
+                                                "label": "TEST-AC-01",
+                                                "tpt_device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
+                                                "thingsboard_device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
+                                                "device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
+                                                "id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
+                                                "local_device_id": "2fed1e6b-7916-404f-9d6a-a71d255b03df",
+                                                "branch_id": "KD-01",
+                                                "db_branch_id": "ad28e867-87c6-4cdf-a3fd-23430ec2ac8d",
+                                                "branch_code": "KD-01",
+                                                "customer_id": "12",
+                                                "customer_name": "ICICI",
+                                                "status": "ON"
                                             }
                                         ]
                                     }
@@ -62940,7 +62943,8 @@
                                                 "floors": [
                                                     {
                                                         "floor_id": "WB-B01-F01",
-                                                        "floor_name": "Floor-01"
+                                                        "floor_name": "Floor-01",
+                                                        "sites": []
                                                     },
                                                     {
                                                         "floor_id": "WB-B01-F02",

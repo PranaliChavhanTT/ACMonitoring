@@ -1,0 +1,1005 @@
+/* 1. Card shell */
+
+.fpw {
+  width: 100%;
+  margin: 18px 0;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  overflow: visible;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+  color: var(--text-color, #172033);
+}
+
+/* --------------------------------------------------------------------------
+   2. Header / toggle
+   -------------------------------------------------------------------------- */
+
+.fpw__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.fpw__toggle-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #eef4ff;
+  color: #2563eb;
+  flex: none;
+}
+
+.fpw__toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fpw__toggle-copy strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fpw__toggle-copy small {
+  font-size: 12px;
+  color: var(--muted-color, #64748b);
+}
+
+.fpw__toggle-end {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-color, #64748b);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   3. Body / summary bar
+   -------------------------------------------------------------------------- */
+
+.fpw__body {
+  padding: 0 18px 18px;
+}
+
+.fpw__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  margin-bottom: 13px;
+  border-radius: 10px;
+  background: var(--subtle-bg, #f8fafc);
+  font-size: 13px;
+}
+
+.fpw__summary span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.fpw__summary b {
+  font-size: 12px;
+  color: #2563eb;
+}
+
+/* --------------------------------------------------------------------------
+   4. Floor list
+   -------------------------------------------------------------------------- */
+
+.fpw__floor-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.fpw__floor-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 11px;
+}
+
+.fpw__floor-card-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.fpw__floor-card > div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.fpw__floor-card strong {
+  font-size: 13px;
+}
+
+.fpw__floor-card small,
+.fpw__floor-card > span {
+  font-size: 11px;
+  color: var(--muted-color, #64748b);
+}
+
+/* --------------------------------------------------------------------------
+   5. Room grid
+   -------------------------------------------------------------------------- */
+
+.fpw__room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.fpw__room-card {
+  min-height: 112px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 11px;
+  background: var(--card-bg, #fff);
+}
+
+.fpw__room-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.fpw__room-code {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.fpw__room-card > strong {
+  font-size: 14px;
+}
+
+.fpw__room-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted-color, #64748b);
+}
+
+/* --------------------------------------------------------------------------
+   6. AC device cards
+   -------------------------------------------------------------------------- */
+
+.fpw__ac-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.fpw__ac-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 11px;
+  background: var(--card-bg, #fff);
+}
+
+.fpw__ac-main {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 11px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.fpw__ac-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #2563eb;
+  flex: none;
+}
+
+.fpw__ac-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fpw__ac-copy strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fpw__ac-copy small {
+  font-size: 11px;
+  color: var(--muted-color, #64748b);
+}
+
+/* Status indicator -------------------------------------------------------- */
+
+.fpw__status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.fpw__status-dot.online {
+  background: #16a34a;
+  box-shadow: 0 0 0 4px #dcfce7;
+}
+
+.fpw__status-dot.offline {
+  background: #ef4444;
+  box-shadow: 0 0 0 4px #fee2e2;
+}
+
+/* Hover tooltip ----------------------------------------------------------- */
+
+.fpw__tooltip {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: -31px;
+  display: none;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #172033;
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+}
+
+.fpw__ac-card:hover .fpw__tooltip {
+  display: block;
+}
+
+/* Inline device details --------------------------------------------------- */
+
+.fpw__device-details {
+  margin: 0 12px 12px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--subtle-bg, #f8fafc);
+  border: 1px solid var(--border-color, #e5e7eb);
+}
+
+.fpw__details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.fpw__details-head button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.fpw__detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fpw__detail-grid span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fpw__detail-grid small {
+  font-size: 10px;
+  color: var(--muted-color, #64748b);
+}
+
+.fpw__detail-grid b {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   7. Empty / error states
+   -------------------------------------------------------------------------- */
+
+.fpw__message,
+.fpw__error {
+  padding: 18px;
+  border-radius: 10px;
+  text-align: center;
+  background: var(--subtle-bg, #f8fafc);
+  font-size: 12px;
+  color: var(--muted-color, #64748b);
+}
+
+.fpw__error {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+/* --------------------------------------------------------------------------
+   8. Responsive — card layout
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .fpw__toggle {
+    padding: 13px;
+  }
+
+  .fpw__body {
+    padding: 0 12px 13px;
+  }
+
+  .fpw__toggle-end {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .fpw__detail-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fpw__summary {
+    align-items: flex-start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Modal
+   -------------------------------------------------------------------------- */
+
+.fpw__modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .48);
+}
+
+.fpw__modal {
+  width: min(520px, 100%);
+  max-height: min(80vh, 720px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 15px;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #172033);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+}
+
+.fpw__modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.fpw__modal-header small {
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: var(--muted-color, #64748b);
+  font-weight: 700;
+}
+
+.fpw__modal-header h3 {
+  margin: 5px 0 0;
+  font-size: 18px;
+}
+
+.fpw__modal-header button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--subtle-bg, #f1f5f9);
+  color: inherit;
+  cursor: pointer;
+}
+
+.fpw__modal-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--subtle-bg, #f8fafc);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fpw__detail-grid--modal {
+  gap: 14px;
+  padding-top: 3px;
+}
+
+.fpw__detail-grid--modal span {
+  padding: 10px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 9px;
+}
+
+/* --------------------------------------------------------------------------
+   10. Simple room floor-plan schematic
+   -------------------------------------------------------------------------- */
+
+.fpw__plan-wrap {
+  padding: 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.fpw__plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 12px;
+  color: #475569;
+  font-size: 11px;
+}
+
+.fpw__plan-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fpw__legend-ac,
+.fpw__legend-online,
+.fpw__legend-offline {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.fpw__legend-ac {
+  background: #2563eb;
+}
+
+.fpw__legend-online {
+  background: #16a34a;
+}
+
+.fpw__legend-offline {
+  background: #dc2626;
+}
+
+/* Plan canvas ------------------------------------------------------------- */
+
+.fpw__room-plan {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 16 / 9;
+  min-height: 300px;
+  margin: 0 auto;
+  background: #fff;
+  border: 5px solid #334155;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #e2e8f0;
+  overflow: hidden;
+  color: #334155;
+}
+
+/* Entry door -------------------------------------------------------------- */
+
+.fpw__plan-entry {
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 17%;
+  height: 15%;
+  border-top: 4px solid #334155;
+  border-right: 4px solid #334155;
+  background: #f8fafc;
+}
+
+.fpw__plan-entry > span {
+  position: absolute;
+  left: 12%;
+  bottom: 22%;
+  font-size: 10px;
+  letter-spacing: .12em;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.fpw__door-leaf {
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  width: 60%;
+  height: 4px;
+  background: #334155;
+  transform-origin: right center;
+  transform: rotate(-90deg);
+}
+
+/* .fpw__door-arc {
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  width: 60%;
+  height: 60%;
+  border: 2px solid #94a3b8;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 100% 0 0;
+} */
+
+/* Seating area ------------------------------------------------------------ */
+
+.fpw__plan-seating {
+  position: absolute;
+  left: 22%;
+  top: 24%;
+  width: 43%;
+  height: 53%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3% 0;
+}
+
+.fpw__table {
+  width: 68%;
+  height: 48%;
+  display: grid;
+  place-items: center;
+  border: 3px solid #64748b;
+  border-radius: 7px;
+  background: #f1f5f9;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.fpw__table span {
+  font-size: clamp(9px, 1.2vw, 13px);
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: #64748b;
+}
+
+.fpw__chair-row {
+  width: 80%;
+  display: flex;
+  justify-content: space-around;
+}
+
+.fpw__chair-row i {
+  display: block;
+  width: 13%;
+  height: 24px;
+  max-height: 5vw;
+  border: 2px solid #64748b;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 2px 0 #cbd5e1;
+}
+
+/* Waiting area ------------------------------------------------------------ */
+
+.fpw__waiting-area {
+  position: absolute;
+  right: 5%;
+  top: 28%;
+  width: 22%;
+  height: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #fbfdff;
+}
+
+.fpw__waiting-label {
+  font-size: clamp(8px, 1vw, 11px);
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: #94a3b8;
+}
+
+.fpw__couch {
+  width: 82%;
+  height: 38%;
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  border: 3px solid #64748b;
+  border-radius: 9px;
+  background: #e2e8f0;
+}
+
+.fpw__couch i {
+  flex: 1;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  background: #f8fafc;
+}
+
+/* AC pins on the plan ----------------------------------------------------- */
+
+.fpw__plan-ac {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #2563eb;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+  cursor: pointer;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, .16);
+}
+
+.fpw__plan-ac.is-online {
+  border-color: #16a34a;
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.fpw__plan-ac.is-offline {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* AC pin tooltip ---------------------------------------------------------- */
+
+.fpw__plan-ac-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translateX(-50%);
+  display: none;
+  min-width: 130px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #172033;
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, .2);
+  pointer-events: none;
+}
+
+.fpw__plan-ac:hover .fpw__plan-ac-tip,
+.fpw__plan-ac:focus-visible .fpw__plan-ac-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fpw__plan-ac-tip strong {
+  font-size: 11px;
+}
+
+.fpw__plan-ac-tip small,
+.fpw__plan-ac-tip em {
+  font-size: 9px;
+  color: #cbd5e1;
+  font-style: normal;
+}
+
+.fpw__plan-ac-tip em {
+  color: #93c5fd;
+  margin-top: 2px;
+}
+
+/* Plan footer / empty note ------------------------------------------------ */
+
+.fpw__plan-empty {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #64748b;
+  background: #fff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.fpw__plan-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 10px;
+  color: #64748b;
+}
+
+/* --------------------------------------------------------------------------
+   11. Responsive — floor plan
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .fpw__room-plan {
+    min-height: 240px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .fpw__plan-ac {
+    width: 32px;
+    height: 32px;
+  }
+
+  .fpw__chair-row i {
+    height: 16px;
+  }
+
+  .fpw__plan-seating {
+    left: 18%;
+    width: 48%;
+  }
+
+  .fpw__waiting-area {
+    right: 3%;
+    width: 25%;
+  }
+
+  .fpw__plan-entry > span {
+    font-size: 8px;
+  }
+}
+
+
+/* Complete floor structure */
+
+.fpw__struct-floor {
+    position: relative;
+    padding: 18px;
+    border: 3px solid #475569;
+    border-radius: 5px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Room rows */
+
+.fpw__struct-room-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+}
+
+/* Individual rooms */
+
+.fpw__struct-room {
+    min-height: 145px;
+    border: 2px solid #64748b;
+    padding: 12px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.fpw__struct-room-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.fpw__struct-room-header strong {
+    display: block;
+    font-size: 13px;
+    color: #334155;
+}
+
+.fpw__struct-room-header small {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+.fpw__struct-room-header > span {
+    font-size: 11px;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+/* AC units */
+
+.fpw__struct-room-devices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 45px;
+}
+
+.fpw__struct-ac {
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.fpw__struct-ac:hover {
+    transform: scale(1.2);
+}
+
+.fpw__struct-ac.is-online {
+    color: #16a34a;
+}
+
+.fpw__struct-ac.is-offline {
+    color: #dc2626;
+}
+
+.fpw__struct-empty {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+/* Corridor */
+
+.fpw__struct-corridor {
+    min-height: 55px;
+    background: #f1f5f9;
+    border-top: 2px dashed #94a3b8;
+    border-bottom: 2px dashed #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+/* Entrance */
+
+.fpw__struct-entrance {
+    align-self: center;
+    margin-top: 12px;
+    padding: 9px 18px;
+    border: 2px solid #64748b;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .fpw__struct-room-row {
+        grid-template-columns: 1fr;
+    }
+
+    .fpw__struct-room {
+        min-height: 110px;
+    }
+}
+
+/* Room layout uses the same centered popup treatment as dashboard graphs. */
+.fpw__expand-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  background: var(--card-bg, #fff);
+  color: var(--muted-color, #64748b);
+  cursor: pointer;
+  flex: none;
+}
+
+.fpw__expand-btn:hover {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.fpw__expand-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.fpw--room-expanded {
+  min-height: 0;
+}
+
+.fpw--room-expanded .fpw__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fpw--room-expanded .fpw__plan-wrap {
+  min-height: 0;
+}
+
+.fpw--room-expanded .fpw__room-plan {
+  width: 100%;
+  max-width: 1200px;
+  min-height: min(62vh, 620px);
+  aspect-ratio: 16 / 9;
+}
+
+@media (max-width: 600px) {
+  .fpw__expand-btn {
+    width: 29px;
+    height: 29px;
+  }
+
+  .fpw--room-expanded .fpw__room-plan {
+    min-height: 52vh;
+    aspect-ratio: 4 / 3;
+  }
+}

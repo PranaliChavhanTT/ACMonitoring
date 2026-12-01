@@ -3214,7 +3214,10 @@ def _flatten_device(mapping):
         "taluka_id", "taluka_name", "city_id", "city_name",
         "zone_id", "zone_name", "circle_id", "circle_name",
         "region_id", "region_name", "division_id", "division_name",
-        "branch_id", "branch_name", "floor_id", "floor_name",
+        "branch_id", "branch_name",
+        "building_id", "building_name",
+        "floor_id", "floor_name",
+        "room_id", "room_name",
     ):
         if block.get(field):
             flat[field] = block[field]
@@ -3645,10 +3648,21 @@ def fetch_3tp_devices(request):
 
 
 _DEVICE_SELECT = (
+    # Current direct device assignments
+    "branch",
+    "branch__customer",
+    "building",
+    "floor",
+    "floor__building",
+    "room",
+    # Legacy Site-based assignments (fallback only)
     "site",
     "site__branch",
     "site__branch__customer",
     "site__floor",
+    "site__floor__building",
+    "site__building",
+    "site__room",
 )
 
 
@@ -3659,6 +3673,14 @@ def _local_device_row(device, cloud_item=None):
     branch = device.branch if device.branch_id else (site.branch if site and site.branch_id else None)
     customer = branch.customer if branch and branch.customer_id else device_customer(device)
     profile = cloud_item.get("deviceProfileId") or {}
+
+    # Prefer the current direct ACDevice physical assignments. Older devices
+    # may still have their location stored through Site, so retain that fallback.
+    floor = device.floor if device.floor_id else (site.floor if site and site.floor_id else None)
+    building = device.building if device.building_id else (site.building if site and getattr(site, "building_id", None) else None)
+    if building is None and floor is not None and floor.building_id:
+        building = floor.building
+    room = device.room if device.room_id else (site.room if site and getattr(site, "room_id", None) else None)
 
     return {
         "id": str(device.tpt_device_id or device.pk),
@@ -3679,8 +3701,19 @@ def _local_device_row(device, cloud_item=None):
         "assigned_admin": str(device.assigned_admin_id or ""),
         "assigned_admin_name": device.assigned_admin.name if device.assigned_admin_id else "",
         "assigned_admin_email": device.assigned_admin.email if device.assigned_admin_id else "",
-        "floor_id": str(site.floor_id) if site and site.floor_id else "",
-        "floor_name": site.floor.name if site and site.floor_id else "",
+        "building_id": str(building.pk) if building else "",
+        "building_name": building.name if building else "",
+        "floor_id": str(floor.pk) if floor else "",
+        "floor_name": floor.name if floor else "",
+        "room_id": str(room.pk) if room else "",
+        "room_name": room.name if room else "",
+        "physical_location": " › ".join(
+            value for value in (
+                building.name if building else "",
+                floor.name if floor else "",
+                room.name if room else "",
+            ) if value
+        ),
         "status": "ASSIGNED" if branch else "UNASSIGNED",
         "local_sync_status": device.tpt_sync_status,
         "local_sync_error": device.tpt_sync_error,
@@ -3754,7 +3787,10 @@ def get_3tp_devices(request):
             "site_id": "", "site_name": "", "site_code": "",
             "branch_id": "", "branch_name": "",
             "customer_id": "", "customer_name": "",
+            "building_id": "", "building_name": "",
             "floor_id": "", "floor_name": "",
+            "room_id": "", "room_name": "",
+            "physical_location": "",
             "status": "UNASSIGNED",
         })
 
@@ -3797,33 +3833,48 @@ def _devices_impl(request):
 
             db_device = (
                 ACDevice.objects
-                .select_related(
-                    "site",
-                    "site__branch",
-                    "site__branch__customer",
-                    "site__floor",
-                )
+                .select_related(*_DEVICE_SELECT)
                 .filter(ac_id=ac_id)
                 .first()
             )
 
-            if db_device and db_device.site_id:
-                site_obj = db_device.site
-                branch_obj = site_obj.branch
-                flat["site_id"]       = str(site_obj.id)
-                flat["site_name"]     = site_obj.name
-                flat["site_code"]     = site_obj.code
-                flat["branch_id"]     = str(branch_obj.id)
-                flat["branch_name"]   = branch_obj.name
-                flat["customer_id"]   = str(branch_obj.customer_id or "")
-                flat["customer_name"] = (
-                    branch_obj.customer.company if branch_obj.customer_id else ""
+            if db_device:
+                site_obj = db_device.site if db_device.site_id else None
+                branch_obj = db_device.branch if db_device.branch_id else (
+                    site_obj.branch if site_obj and site_obj.branch_id else None
                 )
-                flat["floor_id"]   = str(site_obj.floor_id or "")
-                flat["floor_name"] = site_obj.floor.name if site_obj.floor_id else ""
+                if site_obj:
+                    flat["site_id"] = str(site_obj.id)
+                    flat["site_name"] = site_obj.name
+                    flat["site_code"] = site_obj.code
+                if branch_obj:
+                    flat["branch_id"] = str(branch_obj.id)
+                    flat["branch_name"] = branch_obj.name
+                    flat["customer_id"] = str(branch_obj.customer_id or "")
+                    flat["customer_name"] = (
+                        branch_obj.customer.company if branch_obj.customer_id else ""
+                    )
 
-                customer_obj = branch_obj.customer
-                if customer_obj and customer_obj.hierarchy_type == "GEOGRAPHICAL":
+                floor_obj = db_device.floor if db_device.floor_id else (
+                    site_obj.floor if site_obj and site_obj.floor_id else None
+                )
+                building_obj = db_device.building if db_device.building_id else (
+                    site_obj.building if site_obj and getattr(site_obj, "building_id", None) else None
+                )
+                if building_obj is None and floor_obj is not None and floor_obj.building_id:
+                    building_obj = floor_obj.building
+                room_obj = db_device.room if db_device.room_id else (
+                    site_obj.room if site_obj and getattr(site_obj, "room_id", None) else None
+                )
+                flat["building_id"] = str(building_obj.pk) if building_obj else ""
+                flat["building_name"] = building_obj.name if building_obj else ""
+                flat["floor_id"] = str(floor_obj.pk) if floor_obj else ""
+                flat["floor_name"] = floor_obj.name if floor_obj else ""
+                flat["room_id"] = str(room_obj.pk) if room_obj else ""
+                flat["room_name"] = room_obj.name if room_obj else ""
+
+                customer_obj = branch_obj.customer if branch_obj and branch_obj.customer_id else None
+                if branch_obj and customer_obj and customer_obj.hierarchy_type == "GEOGRAPHICAL":
                     state_id = (
                         branch_obj.city.taluka.district.state_id
                         if branch_obj.city_id and branch_obj.city.taluka_id
@@ -3841,7 +3892,7 @@ def _devices_impl(request):
                             "state_id", "zone_id", "branch_id", "site_id"
                         )
                     ) if state_id else []
-                elif customer_obj and customer_obj.hierarchy_type == "ZONAL":
+                elif branch_obj and customer_obj and customer_obj.hierarchy_type == "ZONAL":
                     zone_id = get_branch_zone_id(branch_obj)
                     site_admins = list(
                         User.objects.filter(
@@ -3861,7 +3912,7 @@ def _devices_impl(request):
                     site_obj.users.filter(
                         role=Role.ENGINEER, is_active=True
                     ).values("id", "name", "email", "phone", "role", "branch_id", "site_id")
-                )
+                ) if site_obj else []
                 flat["admins"]    = site_admins
                 flat["engineers"] = site_engineers
 

@@ -44,14 +44,15 @@ export const HIERARCHY_CONFIG = {
         name: "taluka",
         label: "Taluka",
         field: "taluka_name",
-        childrenKey: "cities",
-      },
-      {
-        name: "city",
-        label: "City",
-        field: "city_name",
+        // childrenKey: "cities",
         childrenKey: "branches",
       },
+      // {
+      //   name: "city",
+      //   label: "City",
+      //   field: "city_name",
+      //   childrenKey: "branches",
+      // },
       {
         name: "branch",
         label: "Branch",
@@ -588,8 +589,6 @@ const FilterDashboard = ({
       let locations = null;
       let lastError = null;
 
-      // Up to 3 attempts: transient failures or an empty first response must
-      // not leave the dropdowns blank.
       for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
         try {
           const data = await request();
@@ -626,7 +625,6 @@ const FilterDashboard = ({
         });
       } else if (lastError) {
         console.error("LOCATIONS API ERROR:", lastError);
-        // Keep whatever tree is already displayed.
         setError(
           treeCacheRef.current[hierarchy]?.length
             ? ""
@@ -652,9 +650,6 @@ const FilterDashboard = ({
   const filteredTree = useMemo(() => {
     if (!Array.isArray(tree) || tree.length === 0) return [];
 
-    // A lock such as an admin's state or zone belongs to a nested node,
-    // not the root country node. Prune recursively so matching ancestors
-    // remain visible and only the permitted subtree is retained.
     const activeLocks = levels
       .map((level) => ({
         field: level.field,
@@ -702,11 +697,6 @@ const FilterDashboard = ({
     return tree.map(pruneNode).filter((item) => item !== null);
   }, [tree, levels, JSON.stringify(lockedValues)]);
 
-  /*
-   * Build dropdown options based on the selected
-   * parent hierarchy.
-   */
-  
   const optionsByLevel = useMemo(() => {
     const result = {};
     let current = filteredTree;
@@ -803,9 +793,6 @@ const FilterDashboard = ({
       const next = { ...previous };
       let changed = false;
 
-      // Building / Floor / Room only exist once a Branch is resolved. If the
-      // path above them was cleared or changed, drop any stale selection so
-      // the dashboard never keeps filtering on a hidden level.
       for (const name of ["building", "floor", "room"]) {
         if (next[name] && !levels.some((level) => level.name === name)) {
           next[name] = "";
@@ -879,9 +866,7 @@ const FilterDashboard = ({
     if (!allowedKeys.includes(nextHierarchy)) {
       return;
     }
-
     setHierarchy(nextHierarchy);
-
     setSelected(
       buildSelection(
         null,
@@ -889,7 +874,6 @@ const FilterDashboard = ({
         lockedValues
       )
     );
-
     setError("");
   };
 
@@ -901,9 +885,9 @@ const FilterDashboard = ({
     const index = levels.findIndex(
       (level) => level.name === levelName
     );
-
-    if (index === -1) return;
-
+    if (index === -1) 
+      return;
+    
     setSelected((previous) => {
       const next = {
         ...previous,
@@ -916,14 +900,10 @@ const FilterDashboard = ({
         i++
       ) {
         const child = levels[i];
-
         next[child.name] =
           lockedValues?.[child.name] || "";
       }
 
-      // Physical levels cascade: Building -> Floor -> Room. Changing any
-      // organisational level (or Branch) clears all of them, even when they
-      // are not part of the currently rendered levels.
       const physicalOrder = ["building", "floor", "room"];
       const physicalIndex = physicalOrder.indexOf(levelName);
       physicalOrder.forEach((name, i) => {
@@ -1100,12 +1080,7 @@ const FilterDashboard = ({
 
       {/* Error */}
       {error && (
-        <span
-          style={{
-            color: "#c0392b",
-            fontSize: "12px",
-          }}
-        >
+        <span style={{ color: "#c0392b", fontSize: "12px", }} >
           {error}
         </span>
       )}
