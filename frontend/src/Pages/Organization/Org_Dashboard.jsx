@@ -775,31 +775,6 @@ function Org_Dashboard() {
             ) : acSelected ? (
                 // ── AC selected → show Trends inline, below the filters ──
                 <div className="organization-ac-dashboard">
-                    {/* <div
-                        style={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                            marginBottom: "10px",
-                        }}
-                    >
-                        <button
-                            type="button"
-                            onClick={clearAcSelection}
-                            style={{
-                                border: "1px solid #cbd5e1",
-                                background: "#fff",
-                                color: "#0f172a",
-                                borderRadius: "6px",
-                                padding: "6px 12px",
-                                fontSize: "12px",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                            }}
-                        >
-                            ← Back to Dashboard
-                        </button>
-                    </div> */}
-
                     <Trends
                         embedded
                         filters={filters}
@@ -813,7 +788,6 @@ function Org_Dashboard() {
                     />
                 </div>
             ) : (
-                // ── No AC selected → show normal dashboard ──
                 <div className="organization-ac-dashboard">
                     <ACDashboard
                         data={apiData}

@@ -6938,6 +6938,36 @@ class BuildingListView(generics.ListCreateAPIView):
         serializer.save()
 
 
+class BuildingFloorStatusView(generics.RetrieveAPIView):
+    """Floor-by-floor summary used by the 3D building view: which floors exist and how many ACs each has."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        # Same visibility rules as the building list.
+        return BuildingListView.get_queryset(self)
+
+    def retrieve(self, request, *args, **kwargs):
+        building = self.get_object()
+        from django.db.models import Q
+        devices = ACDevice.objects.filter(Q(building=building) | Q(site__building=building)).select_related("floor", "site__floor")
+        per_floor = {}
+        for device in devices:
+            floor = device.floor or (device.site.floor if device.site_id else None)
+            key = str(floor.pk) if floor else None
+            per_floor[key] = per_floor.get(key, 0) + 1
+        floors = [
+            {
+                "floor_id": str(f.pk), "name": f.name, "floor_number": f.floor_number,
+                "is_active": f.is_active, "ac_count": per_floor.get(str(f.pk), 0),
+            }
+            for f in building.floors.all().order_by("floor_number", "name")
+        ]
+        return Response({
+            "building_id": str(building.pk), "name": building.name, "total_floors": building.total_floors,
+            "assigned_acs": devices.count(), "floors": floors,
+        })
+
+
 class RoomListView(generics.ListCreateAPIView):
     serializer_class = RoomSerializer
     permission_classes = [permissions.IsAuthenticated]

@@ -133,14 +133,14 @@ class LoginAuditAdmin(admin.ModelAdmin):
 
 @admin.register(Building)
 class BuildingAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "branch", "is_active")
+    list_display = ("name", "code", "branch", "total_floors", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name", "code", "branch__name")
 
 
 @admin.register(Floor)
 class FloorAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "branch", "building", "is_active")
+    list_display = ("name", "code", "branch", "building", "floor_number", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name", "code", "branch__name", "building__name")
 

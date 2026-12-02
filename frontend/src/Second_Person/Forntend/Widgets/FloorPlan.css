@@ -1,8 +1,12 @@
-/* 1. Card shell */
+/* Floor Plan.css */
+
+/* ==========================================================================
+   1. Card shell
+   ========================================================================== */
 
 .fpw {
   width: 100%;
-  margin: 18px 0;
+  /* margin: 18px 0; */
   background: var(--card-bg, #fff);
   border: 1px solid var(--border-color, #e5e7eb);
   border-radius: 14px;
@@ -11,9 +15,10 @@
   color: var(--text-color, #172033);
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    2. Header / toggle
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__toggle {
   width: 100%;
@@ -24,7 +29,7 @@
   background: transparent;
   border: 0;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
   color: inherit;
 }
 
@@ -67,9 +72,10 @@
   white-space: nowrap;
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    3. Body / summary bar
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__body {
   padding: 0 18px 18px;
@@ -99,9 +105,10 @@
   color: #2563eb;
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    4. Floor list
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__floor-list {
   display: grid;
@@ -145,9 +152,10 @@
   color: var(--muted-color, #64748b);
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    5. Room grid
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__room-grid {
   display: grid;
@@ -190,9 +198,10 @@
   color: var(--muted-color, #64748b);
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    6. AC device cards
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__ac-grid {
   display: grid;
@@ -343,9 +352,10 @@
   overflow-wrap: anywhere;
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    7. Empty / error states
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__message,
 .fpw__error {
@@ -362,9 +372,10 @@
   background: #fef2f2;
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    8. Responsive — card layout
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 @media (max-width: 600px) {
   .fpw__toggle {
@@ -389,9 +400,10 @@
   }
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    9. Modal
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__modal-backdrop {
   position: fixed;
@@ -468,9 +480,10 @@
   border-radius: 9px;
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    10. Simple room floor-plan schematic
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 .fpw__plan-wrap {
   padding: 12px;
@@ -479,6 +492,8 @@
   background: #f8fafc;
   overflow: hidden;
 }
+
+/* Legend ------------------------------------------------------------------ */
 
 .fpw__plan-legend {
   display: flex;
@@ -766,9 +781,10 @@
   color: #64748b;
 }
 
-/* --------------------------------------------------------------------------
+
+/* ==========================================================================
    11. Responsive — floor plan
-   -------------------------------------------------------------------------- */
+   ========================================================================== */
 
 @media (max-width: 600px) {
   .fpw__room-plan {
@@ -801,153 +817,161 @@
 }
 
 
-/* Complete floor structure */
+/* ==========================================================================
+   12. Complete floor structure
+   ========================================================================== */
 
 .fpw__struct-floor {
-    position: relative;
-    padding: 18px;
-    border: 3px solid #475569;
-    border-radius: 5px;
-    background: #fff;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
+  position: relative;
+  padding: 18px;
+  border: 3px solid #475569;
+  border-radius: 5px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
-/* Room rows */
+/* Room rows --------------------------------------------------------------- */
 
 .fpw__struct-room-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
 }
 
-/* Individual rooms */
+/* Individual rooms -------------------------------------------------------- */
 
 .fpw__struct-room {
-    min-height: 145px;
-    border: 2px solid #64748b;
-    padding: 12px;
-    background: #fff;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    min-width: 0;
+  min-height: 145px;
+  border: 2px solid #64748b;
+  padding: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
 }
 
 .fpw__struct-room-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 6px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .fpw__struct-room-header strong {
-    display: block;
-    font-size: 13px;
-    color: #334155;
+  display: block;
+  font-size: 13px;
+  color: #334155;
 }
 
 .fpw__struct-room-header small {
-    display: block;
-    margin-top: 4px;
-    font-size: 10px;
-    color: #94a3b8;
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: #94a3b8;
 }
 
 .fpw__struct-room-header > span {
-    font-size: 11px;
-    color: #64748b;
-    white-space: nowrap;
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
 }
 
-/* AC units */
+/* AC units ---------------------------------------------------------------- */
 
 .fpw__struct-room-devices {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    min-height: 45px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 45px;
 }
 
 .fpw__struct-ac {
-    width: 38px;
-    height: 38px;
-    border: none;
-    background: transparent;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    transition: transform 0.2s ease;
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s ease;
 }
 
 .fpw__struct-ac:hover {
-    transform: scale(1.2);
+  transform: scale(1.2);
 }
 
 .fpw__struct-ac.is-online {
-    color: #16a34a;
+  color: #16a34a;
 }
 
 .fpw__struct-ac.is-offline {
-    color: #dc2626;
+  color: #dc2626;
 }
 
 .fpw__struct-empty {
-    font-size: 11px;
-    color: #94a3b8;
+  font-size: 11px;
+  color: #94a3b8;
 }
 
-/* Corridor */
+/* Corridor ---------------------------------------------------------------- */
 
 .fpw__struct-corridor {
-    min-height: 55px;
-    background: #f1f5f9;
-    border-top: 2px dashed #94a3b8;
-    border-bottom: 2px dashed #94a3b8;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
+  min-height: 55px;
+  background: #f1f5f9;
+  border-top: 2px dashed #94a3b8;
+  border-bottom: 2px dashed #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
 }
 
-/* Entrance */
+/* Entrance ---------------------------------------------------------------- */
 
 .fpw__struct-entrance {
-    align-self: center;
-    margin-top: 12px;
-    padding: 9px 18px;
-    border: 2px solid #64748b;
-    border-radius: 4px;
-    background: #f8fafc;
-    color: #475569;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    font-weight: 700;
+  align-self: center;
+  margin-top: 12px;
+  padding: 9px 18px;
+  border: 2px solid #64748b;
+  border-radius: 4px;
+  background: #f8fafc;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
 }
 
-/* Mobile */
+/* Mobile ------------------------------------------------------------------ */
 
 @media (max-width: 600px) {
-    .fpw__struct-room-row {
-        grid-template-columns: 1fr;
-    }
+  .fpw__struct-room-row {
+    grid-template-columns: 1fr;
+  }
 
-    .fpw__struct-room {
-        min-height: 110px;
-    }
+  .fpw__struct-room {
+    min-height: 110px;
+  }
 }
 
-/* Room layout uses the same centered popup treatment as dashboard graphs. */
+
+/* ==========================================================================
+   13. Room expand / fullscreen treatment
+   --------------------------------------------------------------------------
+   The room layout uses the same centered popup treatment as dashboard graphs.
+   ========================================================================== */
+
 .fpw__expand-btn {
   width: 32px;
   height: 32px;
@@ -1001,5 +1025,396 @@
   .fpw--room-expanded .fpw__room-plan {
     min-height: 52vh;
     aspect-ratio: 4 / 3;
+  }
+}
+
+
+/* ==========================================================================
+   14. Dashboard grid fit
+   ========================================================================== */
+
+.dashboard-grid--primary > .fpw {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+}
+
+.fpw,
+.fpw__body {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+
+/* ==========================================================================
+   15. Isometric 3D floor layout
+   --------------------------------------------------------------------------
+   Isometric floor layout fitted to the surrounding dashboard grid card.
+   ========================================================================== */
+
+.f3d {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-color, #172033);
+  box-sizing: border-box;
+}
+
+.f3d__scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  /* padding: 6px; */
+  border-radius: 10px;
+  /* background: var(--subtle-bg, #f8fafc); */
+  box-sizing: border-box;
+}
+
+.f3d__svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: clamp(150px, 17vw, 220px);
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .f3d__svg {
+    height: 200px;
+  }
+}
+
+@media (max-width: 600px) {
+  .f3d__svg {
+    height: 180px;
+  }
+}
+
+/* Slab & floor ------------------------------------------------------------ */
+
+.f3d__slab-l {
+  fill: #aab4c4;
+}
+
+.f3d__slab-r {
+  fill: #8f9bb0;
+}
+
+.f3d__floor {
+  fill: #e4e9f1;
+}
+
+/* Corridor & entrance ----------------------------------------------------- */
+
+.f3d__corridor {
+  fill: #d2dae7;
+}
+
+.f3d__corridor-line {
+  fill: none;
+  stroke: #9fb0c9;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.f3d__entrance {
+  fill: #ffd27a;
+  stroke: #b7791f;
+  stroke-width: 1.2;
+}
+
+/* Labels ------------------------------------------------------------------ */
+
+.f3d__tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .8px;
+  fill: #475569;
+  font-family: inherit;
+}
+
+.f3d__tag--dim {
+  fill: #64748b;
+  font-weight: 600;
+}
+
+/* Rooms ------------------------------------------------------------------- */
+
+.f3d__room-l {
+  fill: #b9c6da;
+  stroke: #8fa2bf;
+  stroke-width: .8;
+}
+
+.f3d__room-r {
+  fill: #9fb0c9;
+  stroke: #8fa2bf;
+  stroke-width: .8;
+}
+
+.f3d__room-top {
+  fill: #eef2f8;
+  stroke: #8fa2bf;
+  stroke-width: .8;
+}
+
+.f3d__room.is-online .f3d__room-top {
+  fill: #d9f5e3;
+}
+
+.f3d__room.is-online .f3d__room-l {
+  fill: #86c9a0;
+}
+
+.f3d__room.is-online .f3d__room-r {
+  fill: #6fb78a;
+}
+
+.f3d__room.is-offline .f3d__room-top {
+  fill: #fde4e4;
+}
+
+.f3d__room.is-offline .f3d__room-l {
+  fill: #e3a3a3;
+}
+
+.f3d__room.is-offline .f3d__room-r {
+  fill: #d58b8b;
+}
+
+.f3d__name {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #172033;
+  font-family: inherit;
+}
+
+.f3d__code {
+  font-size: 8.5px;
+  fill: #64748b;
+  font-family: inherit;
+}
+
+.f3d__more {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #475569;
+  font-family: inherit;
+}
+
+/* AC markers -------------------------------------------------------------- */
+
+.f3d__ac {
+  cursor: pointer;
+  outline: none;
+}
+
+.f3d__ac circle {
+  fill: #fff;
+  stroke-width: 2;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, .25));
+}
+
+.f3d__ac svg {
+  fill: none;
+  stroke: currentColor;
+}
+
+.f3d__ac.is-online {
+  color: #16a34a;
+}
+
+.f3d__ac.is-online circle {
+  stroke: #16a34a;
+}
+
+.f3d__ac.is-offline {
+  color: #dc2626;
+}
+
+.f3d__ac.is-offline circle {
+  stroke: #dc2626;
+}
+
+.f3d__ac:hover circle,
+.f3d__ac:focus-visible circle {
+  stroke-width: 3;
+}
+
+/* Legend ------------------------------------------------------------------ */
+
+.f3d__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted-color, #64748b);
+}
+
+.f3d__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.f3d__dot.is-online {
+  background: #16a34a;
+}
+
+.f3d__dot.is-offline {
+  background: #dc2626;
+}
+
+.f3d__dot.is-none {
+  background: #cbd5e1;
+}
+
+/* Tooltip ------------------------------------------------------------------ */
+.f3d__ac-tooltip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .18s ease, visibility .18s ease;
+}
+
+.f3d__ac:hover .f3d__ac-tooltip,
+.f3d__ac:focus-visible .f3d__ac-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+.f3d__ac-tooltip-bg {
+  fill: #172033;
+  stroke: rgba(255, 255, 255, .16);
+  stroke-width: 1;
+  filter: drop-shadow(0 4px 9px rgba(15, 23, 42, .28));
+}
+
+.f3d__ac-tooltip-arrow {
+  fill: #172033;
+}
+
+.f3d__ac-tooltip-name {
+  fill: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.f3d__ac-tooltip-status {
+  fill: #cbd5e1;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.f3d__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--muted-color, #64748b); }
+.f3d__dot { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; }
+.f3d__dot.is-online { background: #16a34a; }
+.f3d__dot.is-offline { background: #dc2626; }
+.f3d__dot.is-none { background: #cbd5e1; }
+
+
+/* Floor layout fullscreen */
+
+.fpw--floor-expanded {
+  min-height: 0;
+}
+
+.fpw--floor-expanded .fpw__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fpw--floor-expanded .f3d {
+  width: 100%;
+}
+
+.fpw--floor-expanded .f3d__scroll {
+  width: 100%;
+}
+
+.fpw--floor-expanded .f3d__svg {
+  width: 100%;
+  max-width: 1400px;
+  height: min(62vh, 620px);
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  .fpw--floor-expanded .f3d__svg {
+    height: 52vh;
+  }
+}
+
+/* =========================================
+   FLOOR LAYOUT EXPANSION
+========================================= */
+
+.fpw--floor-expanded {
+  position: fixed !important;
+  inset: 12px !important;
+  z-index: 9999 !important;
+
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  min-height: 0 !important;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--card-bg, #fff);
+  border-radius: 14px;
+  box-shadow: 0 15px 60px rgba(0, 0, 0, 0.2);
+  overflow: hidden !important;
+}
+
+.fpw--floor-expanded .fpw__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 20px 20px;
+}
+
+.fpw--floor-expanded .f3d {
+  width: 100%;
+  max-width: none;
+}
+
+.fpw--floor-expanded .f3d__scroll {
+  width: 100%;
+  overflow: auto;
+}
+
+.fpw--floor-expanded .f3d__svg {
+  width: 100%;
+  max-width: 1500px;
+  height: min(70vh, 750px);
+  margin: auto;
+}
+
+.fpw--floor-expanded .f3d__legend {
+  margin-top: 15px;
+  position: fixed;
+}
+
+@media (max-width: 600px) {
+  .fpw--floor-expanded {
+    inset: 5px !important;
+  }
+
+  .fpw--floor-expanded .f3d__svg {
+    height: 55vh;
   }
 }

@@ -29,7 +29,7 @@ PUBLISH_INTERVAL = 2
 DEVICE_IDS = [
     "TEST-AC-01",
     "TEST-AC-02",
-    "TEST-AC-003",
+    # "TEST-AC-003",
     "TEST-AC-004",
 ]
 

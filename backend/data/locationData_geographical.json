@@ -30181,25 +30181,7 @@
                                         "customer_id": 10,
                                         "admin_ids": [],
                                         "engineer_ids": [],
-                                        "devices": [
-                                            {
-                                                "ac_id": "AC-001",
-                                                "device_name": "AC-001",
-                                                "name": "AC-001",
-                                                "label": "AC-001",
-                                                "tpt_device_id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
-                                                "thingsboard_device_id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
-                                                "device_id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
-                                                "id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
-                                                "local_device_id": "297da362-68ec-4711-8e92-5c6b342ffd92",
-                                                "branch_id": "NV-01",
-                                                "db_branch_id": "70b82626-f555-4119-a302-5e1aecce4c7e",
-                                                "branch_code": "NV-01",
-                                                "customer_id": "12",
-                                                "customer_name": "ICICI",
-                                                "status": "ON"
-                                            }
-                                        ]
+                                        "devices": []
                                     }
                                 ]
                             },
@@ -30419,6 +30401,23 @@
                                                 "device_id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
                                                 "id": "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c",
                                                 "local_device_id": "2fed1e6b-7916-404f-9d6a-a71d255b03df",
+                                                "branch_id": "KD-01",
+                                                "db_branch_id": "ad28e867-87c6-4cdf-a3fd-23430ec2ac8d",
+                                                "branch_code": "KD-01",
+                                                "customer_id": "12",
+                                                "customer_name": "ICICI",
+                                                "status": "ON"
+                                            },
+                                            {
+                                                "ac_id": "AC-001",
+                                                "device_name": "AC-001",
+                                                "name": "AC-001",
+                                                "label": "AC-001",
+                                                "tpt_device_id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
+                                                "thingsboard_device_id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
+                                                "device_id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
+                                                "id": "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869",
+                                                "local_device_id": "297da362-68ec-4711-8e92-5c6b342ffd92",
                                                 "branch_id": "KD-01",
                                                 "db_branch_id": "ad28e867-87c6-4cdf-a3fd-23430ec2ac8d",
                                                 "branch_code": "KD-01",

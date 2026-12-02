@@ -6,6 +6,7 @@ import uuid
 
 from jsonschema import ValidationError
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 class ACData(models.Model):
     timestamp = models.DateTimeField()
@@ -754,6 +755,12 @@ class Building(models.Model):
     branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="buildings")
     name = models.CharField(max_length=255)
     code = models.CharField(max_length=50, unique=True)
+    # Actual number of floors in the building (Floor 1 .. Floor N).
+    # Drives the 3D building view; defaults to 10 when the user gives no value.
+    total_floors = models.PositiveSmallIntegerField(
+        default=10,
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -772,6 +779,9 @@ class Floor(models.Model):
     building = models.ForeignKey(Building, on_delete=models.CASCADE, related_name="floors", null=True, blank=True)
     name = models.CharField(max_length=255)  # e.g. "Ground Floor", "Floor 2"
     code = models.CharField(max_length=50, unique=True)
+    # Position inside the building, counted from the bottom: 1 = Floor 1 ... total_floors.
+    # Optional; when empty the frontend infers it from the name ("Floor 3", "3rd Floor" ...).
+    floor_number = models.PositiveSmallIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -786,6 +796,10 @@ class Floor(models.Model):
     def clean(self):
         if self.building_id and self.branch_id and self.building.branch_id != self.branch_id:
             raise ValidationError("The selected building belongs to a different branch.")
+        if self.floor_number is not None and self.floor_number < 1:
+            raise ValidationError("Floor number must be 1 or higher.")
+        if self.building_id and self.floor_number is not None and self.floor_number > self.building.total_floors:
+            raise ValidationError(f"Floor number must be between 1 and {self.building.total_floors} for this building.")
         if self.branch_id and self.branch.customer_id and self.branch.customer.hierarchy_type == HierarchyType.ZONAL:
             levels = (self.branch.customer.zonal_hierarchy_config or default_zonal_hierarchy_config()).get("levels", [])
             if "floor" not in levels:
