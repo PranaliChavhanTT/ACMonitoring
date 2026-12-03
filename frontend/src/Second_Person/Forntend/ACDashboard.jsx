@@ -114,6 +114,16 @@ const getDeviceStatus = (item) => {
     return String(status).trim().toUpperCase();
 };
 
+const getStatus = (item) => {
+    return String(
+        item?.connectivity_status ??
+        item?.device_status ??
+        item?.status ??
+        item?.ac_status ??
+        ""
+    ).trim().toLowerCase();
+};
+
 const isActive = (item) => {
     return getDeviceStatus(item) === "ONLINE";
 };
@@ -178,13 +188,38 @@ function ACDashboard({
 
     // const isFloorScope = Boolean(selectedFloor);
     const isFloorScope = Boolean(filters?.floor);
+    // const safeData = useMemo(() => {
+    //     if (Array.isArray(data)) return data;
+    //     if (Array.isArray(data?.data)) return data.data;
+    //     return [];
+    // }, [data]);
+
+    // // Apply card-level filters without mutating the source data.
+    // const filteredData = useMemo(() => {
+    //     let result = safeData;
+
+    //     if (cardFilters?.alerts?.active === true) {
+    //         result = result.filter(isAlert);
+    //     }
+
+    //     if (cardFilters?.status?.value) {
+    //         const wanted = String(cardFilters.status.value)
+    //             .trim()
+    //             .toLowerCase();
+
+    //         result = result.filter(
+    //             (item) => getStatus(item) === wanted
+    //         );
+    //     }
+    //     return result;
+    // }, [safeData, cardFilters]);
+
     const safeData = useMemo(() => {
         if (Array.isArray(data)) return data;
         if (Array.isArray(data?.data)) return data.data;
         return [];
     }, [data]);
 
-    // Apply card-level filters without mutating the source data.
     const filteredData = useMemo(() => {
         let result = safeData;
 
@@ -201,10 +236,10 @@ function ACDashboard({
                 (item) => getStatus(item) === wanted
             );
         }
+
         return result;
     }, [safeData, cardFilters]);
 
-    // Preserve the existing rolling-average behavior.
     const { deviceData, trendHistory } = useRollingAverage(
         filteredData,
         {
