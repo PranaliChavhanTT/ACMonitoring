@@ -5395,7 +5395,8 @@ def login_view(request):
 
     except requests.exceptions.RequestException as exc:
         return Response(
-            {"status": "error", "message": f"Server connection error: {str(exc)}"},
+            # {"status": "error", "message": f"Server connection error: {str(exc)}"},
+            {"status": "error", "message": f"Server Error : No Network Connection"},
             status=502,
         )
     except Exception as exc:
@@ -6065,8 +6066,53 @@ class ZoneListView(generics.ListCreateAPIView):
         if not serializer.validated_data.get("zone_type"):
             raise DRFValidationError({"zone_type": "Select a Zone classification."})
         if not serializer.validated_data.get("hierarchy_config"):
-            raise DRFValidationError({"hierarchy_config": "Configure this Zone's hierarchy before saving it."})
-        serializer.save()
+            raise DRFValidationError({"hierarchy_config": "Configure this Zone's coverage before saving it."})
+
+        requested_type = serializer.validated_data["zone_type"]
+        with transaction.atomic():
+            customer = Customer.objects.select_for_update().get(pk=customer.pk)
+            customer_config = dict(customer.zonal_hierarchy_config or {})
+            locked_type = customer_config.get("zone_type")
+
+            existing_types = set(
+                Zone.objects.filter(customer=customer)
+                .exclude(zone_type__isnull=True)
+                .exclude(zone_type="")
+                .values_list("zone_type", flat=True)
+            )
+
+            if locked_type and existing_types - {locked_type}:
+                raise DRFValidationError({
+                    "zone_type": (
+                        f"The customer is configured for {locked_type}, but existing Zones have other "
+                        "classifications. Standardize existing Zones before creating another one."
+                    )
+                })
+
+            if locked_type and requested_type != locked_type:
+                raise DRFValidationError({
+                    "zone_type": f"This customer already uses {locked_type}. All Zones must use the same classification."
+                })
+
+            if not locked_type and len(existing_types) > 1:
+                raise DRFValidationError({
+                    "zone_type": "Existing Zones have mixed classifications. Standardize them before creating another Zone."
+                })
+
+            if not locked_type and existing_types:
+                locked_type = next(iter(existing_types))
+                if requested_type != locked_type:
+                    raise DRFValidationError({
+                        "zone_type": f"Existing Zones use {locked_type}. New Zones must use the same classification."
+                    })
+
+            if not customer_config.get("zone_type"):
+                locked_type = locked_type or requested_type
+                customer_config["zone_type"] = locked_type
+                customer.zonal_hierarchy_config = customer_config
+                customer.save(update_fields=["zonal_hierarchy_config", "updated_at"])
+
+            serializer.save(zone_type=locked_type)
 
 class CircleListView(generics.ListCreateAPIView):
     serializer_class = CircleSerializer

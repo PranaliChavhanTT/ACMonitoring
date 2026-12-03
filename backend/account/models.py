@@ -676,8 +676,9 @@ class Branch(models.Model):
             if not related_zone and self.division_id:
                 region = self.division.region
                 related_zone = region.zone if region.zone_id else region.circle.zone
-            zone_config = related_zone.hierarchy_config if related_zone and related_zone.hierarchy_config else self.customer.zonal_hierarchy_config
-            levels = (zone_config or default_zonal_hierarchy_config()).get("levels", [])
+            # All Zones under one customer share the customer's configured path.
+            zone_config = self.customer.zonal_hierarchy_config or default_zonal_hierarchy_config()
+            levels = zone_config.get("levels", [])
             branch_index = levels.index("branch") if "branch" in levels else -1
             expected = levels[branch_index - 1] if branch_index > 0 else None
             parent_ids = {

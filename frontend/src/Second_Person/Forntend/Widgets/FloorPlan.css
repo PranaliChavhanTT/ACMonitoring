@@ -1418,3 +1418,104 @@
     height: 55vh;
   }
 }
+
+/* =====================================================
+   ROOM 3D PREVIEW - NORMAL DASHBOARD
+===================================================== */
+
+.fpw__room-preview .m3d {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    min-height: 250px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+/* Fill the complete preview area */
+.fpw__room-preview .m3d__stage {
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+}
+
+/* Static camera cursor */
+.fpw__room-preview .m3d__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: default !important;
+    touch-action: auto;
+}
+
+/* Hide interactive controls in normal dashboard */
+.fpw__room-preview .m3d__tools,
+.fpw__room-preview .m3d__hint {
+    display: none !important;
+}
+
+/* Keep legend visible */
+.fpw__room-preview .m3d__legend {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+}
+
+/* =====================================================
+   EXPANDED ROOM - INTERACTIVE 3D
+===================================================== */
+
+.fpw--room-expanded {
+    position: fixed !important;
+    inset: 12px !important;
+    z-index: 9999 !important;
+
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+
+    margin: 0 !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* Expanded model area */
+.fpw--room-expanded .m3d {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+/* Canvas fills expanded area */
+.fpw--room-expanded .m3d__stage {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Loading */
+.fpw__m3d-loading {
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-size: 14px;
+}
+
+/* Empty room message */
+.fpw__room-empty {
+    position: relative;
+    z-index: 2;
+    margin-top: 8px;
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+}

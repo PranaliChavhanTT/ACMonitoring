@@ -31,12 +31,6 @@ import Trends from "../../Second_Person/Forntend/Trends";
 import { useAuth } from "../Layout/AuthContext";
 import { useNavigate } from "react-router-dom";
 
-// const API_BASE = "http://192.168.1.9:8000/api";
-// const API_URL = `${API_BASE}/ac-data/`;
-// const DASHBOARD_URL = `${API_BASE}/dashboard/preferences/`;
-
-// const API_BASE = import.meta.env.VITE_API_BASE_URL;
-
 const API_BASE =
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:8000/api";
@@ -167,10 +161,29 @@ const authHeaders = () => {
 };
 
 const normalizeResponse = (result) => {
-    if (Array.isArray(result)) return result;
-    if (result && Array.isArray(result.data)) return result.data;
-    if (result && Array.isArray(result.results)) return result.results;
-    return [];
+        if (Array.isArray(result)) return result;
+
+        const candidates = [
+            result?.data,
+            result?.results,
+            result?.devices,
+            result?.records,
+            result?.data?.results,
+            result?.data?.data,
+            result?.data?.devices,
+            result?.data?.records,
+        ];
+
+        const records = candidates.find(Array.isArray);
+
+        if (records) return records;
+
+        console.error(
+            "[AC Dashboard] Unsupported API response:",
+            result
+        );
+
+        return [];
 };
 
 const normalizeFilters = (input = {}) => {
@@ -462,7 +475,8 @@ function Org_Dashboard() {
                 if (defaultDashboard.main_filters?.time_range) {
                     handleTimeRangeChange(defaultDashboard.main_filters.time_range);
                 }
-                setCardFilters(defaultDashboard.card_filters || {});
+                // setCardFilters(defaultDashboard.card_filters || {});
+                setCardFilters({});
                 setVisibleWidgets(applyRoleWidgetPermissions(currentUser?.role, defaultDashboard.visible_widgets || {}));
             } else {
                 setActiveDashboardId(null);
@@ -521,9 +535,17 @@ function Org_Dashboard() {
 
             if (filters.hierarchy) params.append("hierarchy", filters.hierarchy);
 
+            // FILTER_KEYS.forEach((key) => {
+            //     const value = filters[key];
+            //     if (value) params.append(key, value);
+            // });
+
             FILTER_KEYS.forEach((key) => {
                 const value = filters[key];
-                if (value) params.append(key, value);
+
+                if (value) {
+                    params.append(key, value);
+                }
             });
 
             // Global time filter: the backend re-computes energy / averages for the window.
@@ -555,16 +577,16 @@ function Org_Dashboard() {
         }
     }, [filters, timeRange, timeRangeError]);
 
-    useEffect(() => {
-        console.log("[Filter permissions]", {
-            role: currentUser?.role,
-            hierarchy: currentUser?.customer_hierarchy_type,
-            user: currentUser,
-            allowedHierarchies: filterAccess.allowed,
-            lockedValues: filterAccess.lockedValues,
-            initialFilters: filters,
-        });
-    }, [currentUser, filterAccess, filters]);
+    // useEffect(() => {
+    //     console.log("[Filter permissions]", {
+    //         role: currentUser?.role,
+    //         hierarchy: currentUser?.customer_hierarchy_type,
+    //         user: currentUser,
+    //         allowedHierarchies: filterAccess.allowed,
+    //         lockedValues: filterAccess.lockedValues,
+    //         initialFilters: filters,
+    //     });
+    // }, [currentUser, filterAccess, filters]);
 
     useEffect(() => {
         if (!filtersReady) return;

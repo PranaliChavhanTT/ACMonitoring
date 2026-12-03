@@ -1,0 +1,135 @@
+/* Real-3D (three.js) models shown when a Building / Floor / Room layout is expanded. */
+.m3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #f8fbff 0%, #e6eef8 55%, #d6e2f1 100%);
+  border: 1px solid var(--border-color, #e2e8f0);
+  color: var(--text-color, #172033);
+  font-size: 12px;
+  user-select: none;
+}
+
+.m3d__stage { position: absolute; inset: 0; }
+.m3d__canvas { display: block; width: 100%; height: 100%; outline: none; cursor: grab; touch-action: none; }
+
+.m3d__tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+
+.m3d__tools button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(15, 23, 42, .12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .92);
+  color: #475569;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.m3d__tools button:hover { color: #2563eb; background: #eff6ff; }
+.m3d__tools button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.m3d__legend {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid rgba(15, 23, 42, .1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  max-width: 60%;
+}
+.m3d__legend b { font-size: 13px; margin-bottom: 2px; overflow-wrap: anywhere; }
+.m3d__legend span { display: flex; align-items: center; gap: 7px; color: #475569; font-weight: 600; }
+.m3d__legend-line { margin-top: 3px; padding-top: 6px; border-top: 1px solid rgba(15, 23, 42, .1); color: #172033 !important; }
+
+.m3d__sw { flex: none; width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.m3d__sw.is-online, .m3d__sw.is-present { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, .7); }
+.m3d__sw.is-offline { background: #ef4444; }
+.m3d__sw.is-none, .m3d__sw.is-nodata { background: #94a3b8; }
+.m3d__sw.is-current { background: transparent; border: 2px solid #2563eb; }
+
+.m3d__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .72);
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m3d__tip {
+  position: absolute;
+  z-index: 3;
+  transform: translate(14px, -110%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, .92);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .3);
+}
+.m3d__tip strong { font-size: 13px; }
+.m3d__tip em { font-style: normal; color: #93c5fd; font-size: 11px; }
+.m3d__status.is-online { color: #4ade80; font-weight: 700; }
+.m3d__status.is-offline { color: #f87171; font-weight: 700; }
+
+.m3d__error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  color: #64748b;
+}
+
+/* ---- expanded card hosting a 3D model ---- */
+.fpw.fpw--m3d .fpw__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 18px 18px;
+}
+.fpw.fpw--m3d .m3d { flex: 1; min-height: 0; height: auto; }
+.fpw__m3d-loading { flex: 1; display: grid; place-items: center; color: #64748b; }
+
+@media (max-width: 600px) {
+  .m3d { min-height: 300px; }
+  .m3d__legend { max-width: 70%; padding: 8px 10px; }
+  .m3d__hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3d__canvas { transition: none; }
+}
