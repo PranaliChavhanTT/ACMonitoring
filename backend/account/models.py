@@ -340,10 +340,7 @@ class Zone(models.Model):
         ("CITY", "City-wise"),
     ]
     zone_type = models.CharField(max_length=20, choices=ZONE_TYPE_CHOICES, null=True, blank=True)
-    # Internal level keys use the existing relational models. Display labels are customer-editable.
     hierarchy_config = models.JSONField(default=dict, blank=True)
-    # Optional geographical classification used when branches are directly
-    # organized under this Zone. It is independent of the administrative tree.
     geography_mode = models.CharField(
         max_length=10,
         choices=GEOGRAPHY_MODE_CHOICES,
@@ -516,33 +513,6 @@ class State(models.Model):
     def __str__(self):
         return self.name
 
-
-# class CustomerStateAccess(models.Model):
-#     customer = models.ForeignKey(
-#         Customer,
-#         on_delete=models.CASCADE,
-#         related_name="state_accesses",
-#     )
-
-#     state = models.ForeignKey(
-#         State,
-#         on_delete=models.CASCADE,
-#         related_name="customer_accesses",
-#     )
-
-#     is_active = models.BooleanField(default=True)
-#     created_at = models.DateTimeField(auto_now_add=True)
-
-#     class Meta:
-#         db_table = "customer_state_access"
-#         ordering = ["state__name"]
-#         constraints = [
-#             models.UniqueConstraint(
-#                 fields=["customer", "state"],
-#                 name="unique_customer_state_access",
-#             ),
-#         ]
-
 class District(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     state = models.ForeignKey(State, on_delete=models.CASCADE, related_name="districts")
@@ -563,23 +533,6 @@ class District(models.Model):
 
     def __str__(self):
         return self.name
-
-
-# class Taluka(models.Model):
-#     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-#     district = models.ForeignKey(District, on_delete=models.CASCADE, related_name="talukas")
-#     name = models.CharField(max_length=255)
-#     code = models.CharField(max_length=50, unique=True)
-#     is_active = models.BooleanField(default=True)
-#     created_at = models.DateTimeField(auto_now_add=True)
-
-#     class Meta:
-#         db_table = "talukas"
-#         unique_together = ("district", "name")
-#         ordering = ["name"]
-
-#     def __str__(self):
-#         return self.name
 
 class Taluka(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
