@@ -1,6 +1,6 @@
 from django.urls import path
 from .telemetry_aggregate_views import save_production_type
-from .analytics_views import comparison_analytics
+from .analytics_views import comparison_analytics, ac_benchmark_analytics
 from .history_views import current_history, telemetry_aggregates
 from .generic_hierarchy_api import OrgUnitTypeList, CustomerOrgConfig, AllowedOrgChildren, OrgUnitListCreate, OrgUnitTree
 
@@ -81,6 +81,7 @@ urlpatterns = [
     path("org-units/", OrgUnitListCreate.as_view()),
     path("org-units/<uuid:unit_id>/tree/", OrgUnitTree.as_view()),
     path("analytics/comparison/", comparison_analytics),
+    path("analytics/ac-benchmark/", ac_benchmark_analytics),
     path("save_production_type/", save_production_type),
     path("telemetry-aggregates/", telemetry_aggregates),
     path("auth/login/", login_view),

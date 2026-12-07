@@ -3888,6 +3888,8 @@ function Locations () {
             {showCreate && (
                 <div className="site-modal-overlay">
                 <div className="site-modal hierarchy-site-modal">
+                    {/* <div className="site-modal hierarchy-site-modal" role="dialog" aria-modal="true" aria-labelledby="edit-branch-title"> */}
+
                     <div className="site-modal-header">
                     <div><h2>Create Branch</h2><p>Select the customer's hierarchy parent, then enter branch details.</p></div>
                     <button type="button" className="modal-close-btn" disabled={saving} onClick={() => setShowCreate(false)}>×</button>
@@ -4176,7 +4178,8 @@ function Locations () {
                                                                     e.target.checked ? [...old, item.id] : old.filter((id) => id !== item.id)
                                                                 ))}
                                                             />
-                                                            <span>{item.name}{item.state_name ? ` (${item.state_name})` : ""}</span>
+                                                            {/* <span>{item.name}{item.state_name ? ` (${item.state_name})` : ""}</span> */}
+                                                            <span>{item.name}{(item.parent_name || item.state_name) ? ` (${item.parent_name || item.state_name})` : ""}</span>
                                                         </label>
                                                     ))}
                                                 {!nextLevelInfo.loading && !nextLevelInfo.options.length && (

@@ -16,10 +16,10 @@ import Eng_Dashboard from "./Pages/Engineer/Eng_Dashboard";
 import EngCreation from "./Pages/Organization/EngCreation";
 import Locations from "./Pages/Organization/Locations";
 import ACCreation from "./Pages/Organization/ACCreation";
-import Trends from "./Second_Person/Forntend/Trends";
+import Trends from "./Second_Person/Frontend/Trends";
 import HierarchySiteCreation from "./Pages/Organization/HierarchySiteCreation";
 
-import AIAnalysisPage from "./Second_Person/Forntend/AIModules/AIAnalysisPage";
+import AIAnalysisPage from "./Second_Person/Frontend/AIModules/AIAnalysisPage";
 import SuperAdminLogin from "./Pages/Layout/SuperAdminLogin";
 import ProfilePage from "./Pages/Profile/ProfilePage";
 import Analytics from "./Pages/Analytics";

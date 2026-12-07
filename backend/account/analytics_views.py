@@ -1,6 +1,337 @@
+# from calendar import monthrange
+# from datetime import datetime, timedelta
+# from collections import defaultdict
+
+# from django.utils import timezone
+# from rest_framework.decorators import api_view, permission_classes
+# from rest_framework.permissions import IsAuthenticated
+# from rest_framework.response import Response
+
+# from .models import ACDevice, TelemetryAggregate
+# from .access_scope import accessible_devices
+# from .views import filter_by_location
+
+# PARAMETERS = {
+#     "energy": {"unit": "kWh", "kind": "sum", "field": "energy_delta", "scale": 0.001},
+#     "power": {"unit": "kW", "kind": "average", "field": "avg_power", "count": "power_sample_count"},
+#     "voltage": {"unit": "V", "kind": "average", "field": "avg_voltage", "count": "voltage_sample_count"},
+#     "current": {"unit": "A", "kind": "average", "field": "avg_current", "count": "current_sample_count"},
+#     "temperature": {"unit": "°C", "kind": "average", "field": "avg_temperature", "count": "temperature_sample_count"},
+#     "humidity": {"unit": "%", "kind": "average", "field": "avg_humidity", "count": "humidity_sample_count"},
+#     "frequency": {"unit": "Hz", "kind": "latest_average", "field": "latest_frequency"},
+#     "power_factor": {"unit": "", "kind": "latest_average", "field": "latest_power_factor"},
+# }
+
+
+# def _period_bounds(granularity, year, month, tz):
+#     if granularity == "MONTHLY":
+#         start = timezone.make_aware(datetime(year, month, 1), tz)
+#         if month == 12:
+#             end = timezone.make_aware(datetime(year + 1, 1, 1), tz)
+#         else:
+#             end = timezone.make_aware(datetime(year, month + 1, 1), tz)
+#         previous_year, previous_month = (year - 1, 12) if month == 1 else (year, month - 1)
+#         previous_start = timezone.make_aware(datetime(previous_year, previous_month, 1), tz)
+#         previous_end = start
+#         return start, end, previous_start, previous_end
+
+#     start = timezone.make_aware(datetime(year, 1, 1), tz)
+#     end = timezone.make_aware(datetime(year + 1, 1, 1), tz)
+#     previous_start = timezone.make_aware(datetime(year - 1, 1, 1), tz)
+#     return start, end, previous_start, start
+
+
+# def _device_location(device):
+#     branch = device.branch or (device.site.branch if device.site_id and device.site else None)
+#     site = device.site if device.site_id else None
+#     result = {
+#         "device_name": device.device_name or device.ac_id,
+#         "ac_id": device.ac_id,
+#         "floor_name": site.floor.name if site and site.floor_id else "",
+#         "branch_name": branch.name if branch else "",
+#         "state_name": "", "district_name": "", "taluka_name": "", "city_name": "",
+#         "zone_name": "", "circle_name": "", "region_name": "", "division_name": "",
+#     }
+#     if not branch:
+#         return result
+#     if branch.city_id or branch.taluka_id:
+#         taluka = branch.city.taluka if branch.city_id else branch.taluka
+#         district = taluka.district if taluka_id_exists(taluka) else None
+#         state = district.state if district else None
+#         result.update({
+#             "city_name": branch.city.name if branch.city_id else "",
+#             "taluka_name": taluka.name if taluka else "",
+#             "district_name": district.name if district else "",
+#             "state_name": state.name if state else "",
+#         })
+#     elif branch.zone_id:
+#         result.update({"zone_name": branch.zone.name})
+#     elif branch.circle_id:
+#         result.update({"circle_name": branch.circle.name, "zone_name": branch.circle.zone.name})
+#     elif branch.region_id:
+#         region = branch.region
+#         zone = region.zone if region.zone_id else (region.circle.zone if region.circle_id else None)
+#         levels = (branch.customer.zonal_hierarchy_config or {}).get("levels", []) if branch.customer_id else []
+#         result.update({
+#             "region_name": region.name,
+#             "circle_name": region.circle.name if "circle" in levels and region.circle_id else "",
+#             "zone_name": zone.name if zone else "",
+#         })
+#     elif branch.division_id:
+#         division = branch.division
+#         region = division.region if division else None
+#         circle = region.circle if region and region.circle_id else None
+#         zone = region.zone if region and region.zone_id else (circle.zone if circle else None)
+#         levels = (branch.customer.zonal_hierarchy_config or {}).get("levels", []) if branch.customer_id else []
+#         result.update({
+#             "division_name": division.name if division else "",
+#             "region_name": region.name if region and "region" in levels else "",
+#             "circle_name": circle.name if circle and "circle" in levels else "",
+#             "zone_name": zone.name if zone else "",
+#         })
+#     return result
+
+
+# def taluka_id_exists(taluka):
+#     return bool(taluka and taluka.district_id)
+
+
+# def _location_label(location, filters):
+#     hierarchy = str(filters.get("hierarchy", "GEOGRAPHICAL")).upper()
+#     if hierarchy == "ZONAL":
+#         chain = [
+#             ("zone", "circle_name", "Zone"),
+#             ("circle", "region_name", "Circle"),
+#             ("region", "division_name", "Region"),
+#             ("division", "branch_name", "Division"),
+#             ("branch", "floor_name", "Branch"),
+#             ("floor", "device_name", "Floor"),
+#         ]
+#         default_key = "zone_name"
+#     else:
+#         chain = [
+#             ("state", "district_name", "State"),
+#             ("district", "taluka_name", "District"),
+#             ("taluka", "branch_name", "Taluka"),
+#             ("branch", "floor_name", "Branch"),
+#             ("floor", "device_name", "Floor"),
+#         ]
+#         default_key = "state_name"
+
+#     selected_level = None
+#     for filter_key, _, _ in chain:
+#         if filters.get(filter_key):
+#             selected_level = filter_key
+#     if selected_level:
+#         next_key = next((field for key, field, _ in chain if key == selected_level), "device_name")
+#         label = location.get(next_key)
+#         if label:
+#             return str(label)
+#         if selected_level in ("branch", "floor"):
+#             return str(location.get("device_name") or location.get("ac_id") or "Unassigned")
+#     return str(location.get(default_key) or location.get("branch_name") or location.get("device_name") or "Unassigned")
+
+
+# def _row_value(row, parameter, tariff):
+#     config = PARAMETERS[parameter]
+#     if parameter == "energy_cost":
+#         return float(row.get("energy_delta") or 0) * 0.001 * tariff, 1.0
+#     if config["kind"] == "sum":
+#         return float(row.get(config["field"]) or 0) * config.get("scale", 1), 1.0
+#     value = row.get(config["field"])
+#     if value is None:
+#         return None, 0.0
+#     if parameter in ("power", "current") and not row.get("latest_relay"):
+#         value = 0.0
+#     count_field = config.get("count")
+#     if count_field:
+#         weight = float(row.get(count_field) or row.get("sample_count") or 1)
+#     else:
+#         weight = 1.0
+#     return float(value), weight
+
+
+# def _new_accumulator():
+#     return {"sum": 0.0, "weight": 0.0, "has": False}
+
+
+# def _add(acc, value, weight, kind):
+#     if value is None:
+#         return
+#     acc["has"] = True
+#     if kind == "sum":
+#         acc["sum"] += value
+#     else:
+#         acc["sum"] += value * weight
+#         acc["weight"] += weight
+
+
+# def _finish(acc, kind):
+#     if not acc["has"]:
+#         return None
+#     if kind == "sum":
+#         return acc["sum"]
+#     return acc["sum"] / acc["weight"] if acc["weight"] else None
+
+
+# def _bucket_label(local_dt, granularity):
+#     if granularity == "MONTHLY":
+#         return local_dt.day, f"{local_dt.day:02d}"
+#     return local_dt.month, local_dt.strftime("%b")
+
+
+# @api_view(["GET"])
+# @permission_classes([IsAuthenticated])
+# def comparison_analytics(request):
+#     """Read-only analytics built from existing 60-second TelemetryAggregate rows."""
+#     params = request.query_params
+#     parameter = str(params.get("parameter", "energy")).strip().lower()
+#     granularity = str(params.get("granularity", "MONTHLY")).strip().upper()
+#     if parameter not in (*PARAMETERS.keys(), "energy_cost"):
+#         return Response({"status": "error", "message": "Unsupported parameter."}, status=400)
+#     if granularity not in ("MONTHLY", "YEARLY"):
+#         return Response({"status": "error", "message": "granularity must be MONTHLY or YEARLY."}, status=400)
+
+#     try:
+#         year = int(params.get("year"))
+#         month = int(params.get("month", timezone.localdate().month))
+#         if year < 2000 or year > timezone.localdate().year + 1:
+#             raise ValueError
+#         if granularity == "MONTHLY" and not 1 <= month <= 12:
+#             raise ValueError
+#         tariff = float(params.get("tariff_per_kwh", 0) or 0)
+#         if parameter == "energy_cost" and tariff <= 0:
+#             return Response({"status": "error", "message": "tariff_per_kwh must be greater than zero for energy cost."}, status=400)
+#     except (TypeError, ValueError):
+#         return Response({"status": "error", "message": "Invalid year, month, or tariff."}, status=400)
+
+#     compare_previous = str(params.get("compare_previous", "true")).lower() in ("1", "true", "yes", "on")
+#     tz = timezone.get_current_timezone()
+#     current_start, current_end, previous_start, previous_end = _period_bounds(granularity, year, month, tz)
+
+#     # Start with role-scoped registered devices. Never trust browser-provided
+#     # device/customer identifiers as an authorization boundary.
+#     allowed_ids = list(accessible_devices(request.user).values_list("ac_id", flat=True).distinct())
+#     if not allowed_ids:
+#         return Response({"status": "success", "meta": {"has_data": False}, "summary": {}, "period_comparison": [], "trend": [], "location_comparison": []})
+
+#     # Apply the exact same location-filter semantics as the existing /api/ac-data/ endpoint.
+#     filtered_records = filter_by_location([{"ac_id": ac_id} for ac_id in allowed_ids], request)
+#     device_ids = [record["ac_id"] for record in filtered_records]
+#     if not device_ids:
+#         return Response({"status": "success", "meta": {"has_data": False}, "summary": {}, "period_comparison": [], "trend": [], "location_comparison": []})
+
+#     start = previous_start if compare_previous else current_start
+#     rows = list(TelemetryAggregate.objects.filter(
+#         interval_seconds=60,
+#         device_id__in=device_ids,
+#         bucket_start__gte=start,
+#         bucket_start__lt=current_end,
+#     ).values(
+#         "device_id", "bucket_start", "sample_count", "energy_delta", "latest_relay",
+#         "avg_power", "power_sample_count", "avg_voltage", "voltage_sample_count",
+#         "avg_current", "current_sample_count", "avg_temperature", "temperature_sample_count",
+#         "avg_humidity", "humidity_sample_count", "latest_frequency", "latest_power_factor",
+#     ).order_by("bucket_start"))
+
+#     devices = ACDevice.objects.filter(ac_id__in=device_ids).select_related(
+#         "branch__customer", "branch__city__taluka__district__state",
+#         "branch__taluka__district__state", "branch__division__region__circle__zone",
+#         "site__branch__city__taluka__district__state", "site__branch__taluka__district__state",
+#         "site__branch__division__region__circle__zone", "site__floor",
+#     )
+#     device_locations = {device.ac_id: _device_location(device) for device in devices}
+
+#     kind = "sum" if parameter in ("energy", "energy_cost") else "average"
+#     current_total = _new_accumulator()
+#     previous_total = _new_accumulator()
+#     trend_current = defaultdict(_new_accumulator)
+#     trend_previous = defaultdict(_new_accumulator)
+#     current_by_location = defaultdict(_new_accumulator)
+#     previous_by_location = defaultdict(_new_accumulator)
+
+#     for row in rows:
+#         local_dt = timezone.localtime(row["bucket_start"], tz)
+#         in_current = current_start <= row["bucket_start"] < current_end
+#         in_previous = previous_start <= row["bucket_start"] < previous_end
+#         if not in_current and not (compare_previous and in_previous):
+#             continue
+#         value, weight = _row_value(row, parameter, tariff)
+#         if value is None:
+#             continue
+#         index, label = _bucket_label(local_dt, granularity)
+#         location = device_locations.get(row["device_id"], {"device_name": row["device_id"], "ac_id": row["device_id"]})
+#         location_label = _location_label(location, params)
+#         if in_current:
+#             _add(current_total, value, weight, kind)
+#             _add(trend_current[index], value, weight, kind)
+#             _add(current_by_location[location_label], value, weight, kind)
+#         elif in_previous:
+#             _add(previous_total, value, weight, kind)
+#             _add(trend_previous[index], value, weight, kind)
+#             _add(previous_by_location[location_label], value, weight, kind)
+
+#     current_value = _finish(current_total, kind)
+#     previous_value = _finish(previous_total, kind) if compare_previous else None
+#     difference = (current_value - previous_value) if current_value is not None and previous_value is not None else None
+#     percentage = (difference / previous_value * 100) if difference is not None and previous_value not in (0, None) else None
+
+#     max_index = monthrange(year, month)[1] if granularity == "MONTHLY" else 12
+#     trend = []
+#     for index in range(1, max_index + 1):
+#         current = _finish(trend_current[index], kind)
+#         previous = _finish(trend_previous[index], kind) if compare_previous else None
+#         label = f"{index:02d}" if granularity == "MONTHLY" else datetime(year, index, 1).strftime("%b")
+#         trend.append({"label": label, "current": round(current, 4) if current is not None else None,
+#                       "previous": round(previous, 4) if previous is not None else None})
+
+#     location_labels = sorted(set(current_by_location) | (set(previous_by_location) if compare_previous else set()))
+#     period_comparison = []
+#     location_comparison = []
+#     for label in location_labels:
+#         current = _finish(current_by_location[label], kind)
+#         previous = _finish(previous_by_location[label], kind) if compare_previous else None
+#         if current is not None or previous is not None:
+#             period_comparison.append({"label": label, "current": round(current, 4) if current is not None else 0,
+#                                       "previous": round(previous, 4) if previous is not None else 0})
+#         if current is not None:
+#             location_comparison.append({"label": label, "value": round(current, 4)})
+
+#     # Current month/year may be incomplete. Do not fabricate future zero readings;
+#     # the note tells the UI that the selected period is still in progress.
+#     now_local = timezone.localtime(timezone.now(), tz)
+#     is_incomplete = current_start <= now_local < current_end
+#     note = "Selected period is still in progress; future dates have no readings yet." if is_incomplete else ""
+#     unit = "₹" if parameter == "energy_cost" else PARAMETERS[parameter]["unit"]
+
+#     return Response({
+#         "status": "success",
+#         "meta": {
+#             "parameter": parameter,
+#             "unit": unit,
+#             "granularity": granularity,
+#             "selected_period": f"{year}-{month:02d}" if granularity == "MONTHLY" else str(year),
+#             "previous_period": (f"{(year - 1 if month == 1 else year):04d}-{(12 if month == 1 else month - 1):02d}" if granularity == "MONTHLY" else str(year - 1)) if compare_previous else None,
+#             "has_data": current_value is not None,
+#             "note": note,
+#         },
+#         "summary": {
+#             "current_value": round(current_value, 4) if current_value is not None else None,
+#             "previous_value": round(previous_value, 4) if previous_value is not None else None,
+#             "difference": round(difference, 4) if difference is not None else None,
+#             "percentage_change": round(percentage, 2) if percentage is not None else None,
+#         },
+#         "period_comparison": period_comparison,
+#         "trend": trend,
+#         "location_comparison": location_comparison,
+#     })
+
 from calendar import monthrange
 from datetime import datetime, timedelta
 from collections import defaultdict
+from statistics import mean, median
+
+from django.db.models import Avg, Count, Q, Sum
 
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
@@ -8,7 +339,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import ACDevice, TelemetryAggregate
-from .access_scope import accessible_devices
+from .access_scope import accessible_devices, device_customer
 from .views import filter_by_location
 
 PARAMETERS = {
@@ -324,4 +655,209 @@ def comparison_analytics(request):
         "period_comparison": period_comparison,
         "trend": trend,
         "location_comparison": location_comparison,
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def ac_benchmark_analytics(request):
+    """
+    Compare one of the caller's ACs with an anonymous cross-customer cohort.
+    Raw peer device/customer identifiers are never returned.
+    """
+    selected_ref = str(request.query_params.get("device_id", "")).strip()
+    visible_devices = accessible_devices(request.user).select_related(
+        "branch__customer", "site__branch__customer"
+    )
+
+    # First call returns only the caller's own selectable devices.
+    if not selected_ref:
+        own_devices = []
+        for device in visible_devices.order_by("device_name"):
+            own_devices.append({
+                "id": device.ac_id,
+                "label": device.device_name or device.ac_id,
+                "capacity_ton": device.capacity_ton,
+                "manufacturer": device.manufacturer or "",
+                "model_number": device.model_number or "",
+                "ac_type": device.ac_type or "",
+                "compressor_technology": device.compressor_technology or "",
+            })
+        return Response({"status": "success", "devices": own_devices})
+
+    selected = visible_devices.filter(ac_id=selected_ref).first()
+    if not selected:
+        return Response({"status": "error", "message": "Selected AC was not found in your accessible devices."}, status=404)
+
+    try:
+        year = int(request.query_params.get("year", timezone.localdate().year))
+        month = int(request.query_params.get("month", timezone.localdate().month))
+        if year < 2000 or year > timezone.localdate().year + 1 or not 1 <= month <= 12:
+            raise ValueError
+    except (TypeError, ValueError):
+        return Response({"status": "error", "message": "Invalid month or year."}, status=400)
+
+    tz = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime(year, month, 1), tz)
+    end = timezone.make_aware(
+        datetime(year + 1, 1, 1) if month == 12 else datetime(year, month + 1, 1), tz
+    )
+
+    selected_customer = device_customer(selected)
+    if not selected_customer:
+        return Response({"status": "success", "meta": {"has_benchmark": False, "reason": "Selected AC is not assigned to a customer."}})
+
+    # Cohort matching: same AC type and compressor technology, capacity within
+    # +/- 0.25 ton. Manufacturer/model are retained as product metadata but are
+    # not used as mandatory filters so the peer group can be sufficiently large.
+    capacity = selected.capacity_ton
+    if not capacity or not selected.ac_type or not selected.compressor_technology:
+        return Response({
+            "status": "success",
+            "meta": {"has_benchmark": False, "reason": "Complete capacity, AC type and compressor technology to find comparable ACs."},
+            "selected": {"device_name": selected.device_name, "capacity_ton": capacity},
+        })
+
+    candidate_devices = ACDevice.objects.select_related(
+        "branch__customer", "site__branch__customer"
+    ).filter(
+        ac_type__iexact=selected.ac_type,
+        compressor_technology__iexact=selected.compressor_technology,
+        capacity_ton__gte=max(0, capacity - 0.25),
+        capacity_ton__lte=capacity + 0.25,
+    ).exclude(pk=selected.pk)
+
+    # Explicitly exclude every device owned by the selected customer's tenant.
+    peer_ids = []
+    peer_customer_by_device = {}
+    for peer in candidate_devices.iterator():
+        # Tighten matching when the selected AC has these rated values.
+        # Tolerances allow normal model/label variation without mixing very
+        # different electrical/cooling classes.
+        if selected.rated_cooling_capacity_w:
+            if not peer.rated_cooling_capacity_w or abs(peer.rated_cooling_capacity_w - selected.rated_cooling_capacity_w) / selected.rated_cooling_capacity_w > 0.10:
+                continue
+        if selected.rated_input_power_w:
+            if not peer.rated_input_power_w or abs(peer.rated_input_power_w - selected.rated_input_power_w) / selected.rated_input_power_w > 0.20:
+                continue
+        owner = device_customer(peer)
+        if owner and owner.pk != selected_customer.pk:
+            peer_ids.append(peer.ac_id)
+            peer_customer_by_device[peer.ac_id] = owner.pk
+
+    selected_ids = [selected.ac_id]
+    all_ids = selected_ids + peer_ids
+    aggregates = TelemetryAggregate.objects.filter(
+        interval_seconds=60,
+        device_id__in=all_ids,
+        bucket_start__gte=start,
+        bucket_start__lt=end,
+    ).values("device_id").annotate(
+        energy_wh=Sum("energy_delta"),
+        average_power=Avg("avg_power"),
+        average_temperature=Avg("avg_temperature"),
+        average_humidity=Avg("avg_humidity"),
+        operating_minutes=Count("id", filter=Q(latest_relay=1)),
+        sample_minutes=Count("id"),
+    )
+    by_device = {}
+    for row in aggregates:
+        samples = int(row["sample_minutes"] or 0)
+        if samples < 30:
+            continue
+        energy_kwh = float(row["energy_wh"] or 0) / 1000.0
+        operating_hours = float(row["operating_minutes"] or 0) / 60.0
+        by_device[row["device_id"]] = {
+            "energy_kwh": energy_kwh,
+            "average_power_kw": float(row["average_power"] or 0) / 1000.0,
+            "operating_hours": operating_hours,
+            "energy_per_operating_hour": energy_kwh / operating_hours if operating_hours > 0 else None,
+            "average_temperature": float(row["average_temperature"]) if row["average_temperature"] is not None else None,
+            "average_humidity": float(row["average_humidity"]) if row["average_humidity"] is not None else None,
+        }
+
+    own = by_device.get(selected.ac_id)
+    peer_rows = [by_device[device_id] for device_id in peer_ids if device_id in by_device]
+    contributing_customer_ids = {
+        peer_customer_by_device[device_id] for device_id in peer_ids if device_id in by_device
+    }
+
+    # Require at least 20 peer devices represented by at least 5 other customers.
+    # This is a conservative product threshold, not a formal anonymity guarantee.
+    if len(peer_rows) < 20 or len(contributing_customer_ids) < 5:
+        return Response({
+            "status": "success",
+            "meta": {
+                "has_benchmark": False,
+                "reason": "Not enough comparable AC data yet. Benchmarking requires at least 20 devices from 5 different customers.",
+                "period": f"{year}-{month:02d}",
+            },
+            "selected": {"device_name": selected.device_name, "capacity_ton": capacity},
+            "own": own,
+        })
+
+    metric_keys = [
+        "energy_kwh", "average_power_kw", "operating_hours",
+        "energy_per_operating_hour", "average_temperature", "average_humidity",
+    ]
+    benchmark = {}
+    for key in metric_keys:
+        values = [row[key] for row in peer_rows if row.get(key) is not None]
+        benchmark[key] = {
+            "average": round(mean(values), 3) if values else None,
+            "median": round(median(values), 3) if values else None,
+        }
+
+    specification_fields = {
+        "rated_cooling_capacity_w": "rated_cooling_capacity_w",
+        "rated_input_power_w": "rated_input_power_w",
+        "iseer_rating": "iseer_rating",
+        "bee_star_rating": "bee_star_rating",
+        "bee_label_year": "bee_label_year",
+        "annual_energy_consumption_kwh": "annual_energy_consumption_kwh",
+    }
+    benchmark_specifications = {}
+    contributing_peer_ids = [device_id for device_id in peer_ids if device_id in by_device]
+    contributing_peers = ACDevice.objects.filter(ac_id__in=contributing_peer_ids)
+    for output_key, model_field in specification_fields.items():
+        values = [
+            float(getattr(peer, model_field))
+            for peer in contributing_peers
+            if getattr(peer, model_field) is not None
+        ]
+        benchmark_specifications[output_key] = {
+            "average": round(mean(values), 2) if values else None,
+            "median": round(median(values), 2) if values else None,
+        }
+
+    return Response({
+        "status": "success",
+        "meta": {
+            "has_benchmark": True,
+            "period": f"{year}-{month:02d}",
+            "peer_group": "Anonymous similar AC units",
+            "peer_count_label": "20+ comparable ACs",
+            "customer_count_label": "5+ customers",
+        },
+        "selected": {
+            "device_name": selected.device_name,
+            "capacity_ton": selected.capacity_ton,
+            "manufacturer": selected.manufacturer or "",
+            "model_number": selected.model_number or "",
+            "ac_type": selected.ac_type or "",
+            "compressor_technology": selected.compressor_technology or "",
+            "rated_cooling_capacity_w": selected.rated_cooling_capacity_w,
+            "rated_input_power_w": selected.rated_input_power_w,
+            "iseer_rating": selected.iseer_rating,
+            "bee_star_rating": selected.bee_star_rating,
+            "bee_label_year": selected.bee_label_year,
+            "annual_energy_consumption_kwh": selected.annual_energy_consumption_kwh,
+        },
+        "own": own,
+        "benchmark": benchmark,
+        "benchmark_specifications": benchmark_specifications,
+        "comparison_metrics": [
+            {"key": key, "own": own.get(key) if own else None, **benchmark[key]}
+            for key in metric_keys
+        ],
     })

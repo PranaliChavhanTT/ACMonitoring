@@ -433,7 +433,64 @@ class Division(models.Model):
         return self.name
 
 
+# class State(models.Model):
+#     country = models.ForeignKey(
+#         "account.Country",
+#         on_delete=models.PROTECT,
+#         related_name="states",
+#         null=True,
+#         blank=True,
+#     )
+#     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+#     # customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="states")
+#     customer = models.ForeignKey(
+#         Customer,
+#         on_delete=models.SET_NULL,
+#         related_name="legacy_states",
+#         null=True,
+#         blank=True,
+#     )
+#     name = models.CharField(max_length=255)
+#     # code = models.CharField(max_length=50, unique=True)
+#     code = models.CharField(max_length=50)
+
+#     is_active = models.BooleanField(default=True)
+#     created_at = models.DateTimeField(auto_now_add=True)
+
+#     # class Meta:
+#     #     db_table = "states"
+#     #     unique_together = (
+#     #         ("customer", "name"),
+#     #         ("customer", "code"),
+#     #     )
+#     #     ordering = ["name"]
+
+#     class Meta:
+#         db_table = "states"
+#         constraints = [
+#             models.UniqueConstraint(
+#                 fields=["country", "code"],
+#                 name="unique_state_code_per_country",
+#             ),
+#         ]
+
+#     def __str__(self):
+#         return self.name
+
+
 class State(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=50)
+
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
     country = models.ForeignKey(
         "account.Country",
         on_delete=models.PROTECT,
@@ -441,26 +498,50 @@ class State(models.Model):
         null=True,
         blank=True,
     )
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="states")
-    name = models.CharField(max_length=255)
-    # code = models.CharField(max_length=50, unique=True)
-    code = models.CharField(max_length=50)
 
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name="states",
+    )
 
     class Meta:
         db_table = "states"
+        ordering = ["name"]
         unique_together = (
             ("customer", "name"),
             ("customer", "code"),
         )
-        ordering = ["name"]
 
     def __str__(self):
         return self.name
 
+
+# class CustomerStateAccess(models.Model):
+#     customer = models.ForeignKey(
+#         Customer,
+#         on_delete=models.CASCADE,
+#         related_name="state_accesses",
+#     )
+
+#     state = models.ForeignKey(
+#         State,
+#         on_delete=models.CASCADE,
+#         related_name="customer_accesses",
+#     )
+
+#     is_active = models.BooleanField(default=True)
+#     created_at = models.DateTimeField(auto_now_add=True)
+
+#     class Meta:
+#         db_table = "customer_state_access"
+#         ordering = ["state__name"]
+#         constraints = [
+#             models.UniqueConstraint(
+#                 fields=["customer", "state"],
+#                 name="unique_customer_state_access",
+#             ),
+#         ]
 
 class District(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -1101,6 +1182,19 @@ class ACDevice(models.Model):
     )
     status = models.CharField(max_length=20, default="OFF")
     capacity_ton = models.FloatField(null=True, blank=True)
+
+    # AC product specifications used for anonymous cross-customer benchmarking.
+    manufacturer = models.CharField(max_length=120, blank=True, default="")
+    model_number = models.CharField(max_length=120, blank=True, default="")
+    ac_type = models.CharField(max_length=40, blank=True, default="")
+    compressor_technology = models.CharField(max_length=30, blank=True, default="")
+    rated_cooling_capacity_w = models.FloatField(null=True, blank=True)
+    rated_input_power_w = models.FloatField(null=True, blank=True)
+    iseer_rating = models.FloatField(null=True, blank=True)
+    bee_star_rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    bee_label_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    annual_energy_consumption_kwh = models.FloatField(null=True, blank=True)
+
     installation_date = models.DateField(null=True, blank=True)
     last_maintenance_date = models.DateField(null=True, blank=True)
     assigned_by = models.ForeignKey(

@@ -16,8 +16,8 @@ import {
 import "./Org_Dashboard.css";
 
 import FilterDashboard from "./FilterDashboard";
-import ACDashboard from "../../Second_Person/Forntend/ACDashboard";
-import TimeRangeFilter from "../../Second_Person/Forntend/shared/TimeRangeFilter";
+import ACDashboard from "../../Second_Person/Frontend/ACDashboard";
+import TimeRangeFilter from "../../Second_Person/Frontend/shared/TimeRangeFilter";
 import {
     DEFAULT_TIME_RANGE,
     TimeRangeProvider,
@@ -25,9 +25,9 @@ import {
     isWindowed,
     normalizeTimeRange,
     validateTimeRange,
-} from "../../Second_Person/Forntend/shared/TimeRangeContext";
+} from "../../Second_Person/Frontend/shared/TimeRangeContext";
 // ⚠️ Adjust this path to match where your Trends component actually lives:
-import Trends from "../../Second_Person/Forntend/Trends";
+import Trends from "../../Second_Person/Frontend/Trends";
 import { useAuth } from "../Layout/AuthContext";
 import { useNavigate } from "react-router-dom";
 
