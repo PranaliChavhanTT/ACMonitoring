@@ -152,7 +152,7 @@ const toNum = (v) => {
   return v === null || v === undefined || v === "" || !Number.isFinite(n) ? null : n;
 };
 
-function useDeviceSeries({ viewMode, selectedHour, customFrom, customTo, deviceId, scope, zoom }) {
+function useDeviceSeries({ viewMode, selectedHour, customFrom, customTo, deviceId, scope, zoom , from: rangeFrom, to: rangeTo}) {
   const [state, setState] = useState({ current: [], temperature: [], loading: true, error: "" });
   const scopeJson = JSON.stringify(scope || {});
 
@@ -160,7 +160,7 @@ function useDeviceSeries({ viewMode, selectedHour, customFrom, customTo, deviceI
   // screen until the finer data arrives.
   useEffect(() => {
     setState({ current: [], temperature: [], loading: true, error: "" });
-  }, [viewMode, selectedHour, customFrom, customTo, deviceId, scopeJson]);
+  }, [viewMode, selectedHour, customFrom, customTo, deviceId, scopeJson, rangeFrom, rangeTo]);
 
   const zoomFrom = zoom?.from ?? 0;
   const zoomTo = zoom?.to ?? 0;
@@ -173,7 +173,38 @@ function useDeviceSeries({ viewMode, selectedHour, customFrom, customTo, deviceI
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
-      const base = resolveRange(viewMode, selectedHour, customFrom, customTo, new Date());
+      // const base = resolveRange(viewMode, selectedHour, customFrom, customTo, new Date());
+      const now = new Date();
+
+      const selectedFrom = Number(rangeFrom);
+      const selectedTo = Number(rangeTo);
+
+      const hasExternalRange =
+          Number.isFinite(selectedFrom) &&
+          Number.isFinite(selectedTo) &&
+          selectedFrom > 0 &&
+          selectedTo > selectedFrom;
+
+      const spanHours = hasExternalRange
+          ? (selectedTo - selectedFrom) / HOUR
+          : 24;
+
+      const base = hasExternalRange
+          ? {
+              from: new Date(selectedFrom),
+              to: new Date(selectedTo),
+              apiPeriod: "today",
+              intervalSeconds:
+                  spanHours > 48 ? 3600 :
+                  spanHours > 12 ? 900 : 60,
+          }
+          : resolveRange(
+              viewMode,
+              selectedHour,
+              customFrom,
+              customTo,
+              now
+          );
       const { from, to, apiPeriod, intervalSeconds } = zoomFrom
         ? {
             from: new Date(zoomFrom),
@@ -219,6 +250,50 @@ function useDeviceSeries({ viewMode, selectedHour, customFrom, customTo, deviceI
       }
     };
 
+    const selectedFrom = Number(rangeFrom);
+    const selectedTo = Number(rangeTo);
+
+    const hasExternalRange =
+        Number.isFinite(selectedFrom) &&
+        Number.isFinite(selectedTo) &&
+        selectedFrom > 0 &&
+        selectedTo > selectedFrom;
+
+    const spanHours = hasExternalRange
+        ? (selectedTo - selectedFrom) / HOUR
+        : 24;
+
+    const base = hasExternalRange
+        ? {
+            from: new Date(selectedFrom),
+            to: new Date(selectedTo),
+            apiPeriod: "today",
+            intervalSeconds:
+                spanHours > 48 ? 3600 :
+                spanHours > 12 ? 900 : 60,
+        }
+        : resolveRange(
+            viewMode,
+            selectedHour,
+            customFrom,
+            customTo,
+            now
+        );
+
+    const {
+        from,
+        to,
+        apiPeriod,
+        intervalSeconds
+    } = zoomFrom
+        ? {
+            from: new Date(zoomFrom),
+            to: new Date(zoomTo),
+            apiPeriod: "today",
+            intervalSeconds: zoomInterval(zoomTo - zoomFrom),
+        }
+        : base;
+
     run();
     const timer = window.setInterval(() => {
       if (!document.hidden) run();
@@ -229,7 +304,7 @@ function useDeviceSeries({ viewMode, selectedHour, customFrom, customTo, deviceI
       controller?.abort();
       window.clearInterval(timer);
     };
-  }, [viewMode, selectedHour, customFrom, customTo, deviceId, scopeJson, zoomFrom, zoomTo]);
+  }, [viewMode, selectedHour, customFrom, customTo, deviceId, scopeJson, zoomFrom, zoomTo, rangeFrom, rangeTo]);
 
   return state;
 }
@@ -269,6 +344,8 @@ function CurrentTemperatureChart({
   scope = {},
   height = 320,
   period = "24h",
+  from,
+  to,
 }) {
   // The Trends page is now the source of the time range.
   const viewMode =
@@ -308,6 +385,8 @@ function CurrentTemperatureChart({
     deviceId,
     scope,
     zoom,
+    from,
+    to,
   });
 
   // Every AC that has current or temperature rows.
@@ -325,11 +404,43 @@ function CurrentTemperatureChart({
 
   // Range for the chart render itself.  Recomputes when filters change (and on
   // every state update in the parent, so it stays aligned with the fetch loop).
-  const baseRange = useMemo(
-    () => resolveRange(viewMode, selectedHour, customFrom, customTo, new Date()),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [viewMode, selectedHour, customFrom, customTo]
-  );
+  // const baseRange = useMemo(
+  //   () => resolveRange(viewMode, selectedHour, customFrom, customTo, new Date()),
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  //   [viewMode, selectedHour, customFrom, customTo]
+  // );
+
+  const baseRange = useMemo(() => {
+    const selectedFrom = Number(from);
+    const selectedTo = Number(to);
+
+    if (
+        Number.isFinite(selectedFrom) &&
+        Number.isFinite(selectedTo) &&
+        selectedFrom > 0 &&
+        selectedTo > selectedFrom
+    ) {
+        const spanHours =
+            (selectedTo - selectedFrom) / HOUR;
+
+        return {
+            from: new Date(selectedFrom),
+            to: new Date(selectedTo),
+            apiPeriod: "today",
+            intervalSeconds:
+                spanHours > 48 ? 3600 :
+                spanHours > 12 ? 900 : 60,
+        };
+    }
+
+    return resolveRange(
+        viewMode,
+        selectedHour,
+        customFrom,
+        customTo,
+        new Date()
+    );
+}, [viewMode, selectedHour, customFrom, customTo, from, to]);
 
   // Visible window: the zoom if set, otherwise the whole selected period.
   const range = useMemo(
@@ -395,7 +506,7 @@ function CurrentTemperatureChart({
   useEffect(() => {
     setZoom(null);
     setSel(null);
-  }, [viewMode, selectedHour, customFrom, customTo, activeId]);
+  }, [viewMode, selectedHour, customFrom, customTo, activeId, from, to]);
 
   // Ctrl/Cmd + wheel (and trackpad pinch, which arrives as ctrl + wheel) zooms the
   // CHART.  The listener is non-passive so preventDefault() really stops the

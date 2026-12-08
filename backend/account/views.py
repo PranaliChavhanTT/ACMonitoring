@@ -8949,7 +8949,7 @@ def control_device_relay(request):
             return Response(
                 {
                     "status": "error",
-                    "message": f"Cloud rejected the relay command (HTTP {response.status_code}).",
+                    "message": f"Server rejected the relay command (HTTP {response.status_code}).",
                     "details": response.text[:500],
                 },
                 status=status.HTTP_502_BAD_GATEWAY,

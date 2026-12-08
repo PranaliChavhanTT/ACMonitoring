@@ -3660,6 +3660,8 @@ export default function Trends({
         <CurrentTemperatureChart
           deviceId={selectedDeviceId || filters?.ac_id || ""}
           scope={filters}
+          from={selectedTimeRange.from}
+          to={selectedTimeRange.to}
           period={period}
         />
       </section>

@@ -24,7 +24,9 @@ import SuperAdminLogin from "./Pages/Layout/SuperAdminLogin";
 import ProfilePage from "./Pages/Profile/ProfilePage";
 import Analytics from "./Pages/Analytics";
 import Reports from "./Pages/Reports";
-import { Settings } from "lucide-react";
+// import Settings from "./Pages/Settings";
+import Settings from "./Pages/Settings";
+// import { Settings } from "lucide-react";
 
 function RootRedirect() {
   const { user } = useAuth();
