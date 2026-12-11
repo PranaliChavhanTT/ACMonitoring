@@ -1788,3 +1788,54 @@
     .zonal-parent-overlay { padding: 10px; }
     .zonal-parent-modal { max-height: 95vh; }
 }
+
+.branch-add-options {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+}
+
+.branch-add-option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 18px;
+    text-align: left;
+    color: #344054;
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.branch-add-option:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #175cd3;
+}
+
+.branch-add-option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.branch-add-option > svg {
+    flex-shrink: 0;
+    color: #175cd3;
+}
+
+.branch-add-option span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.branch-add-option strong {
+    font-size: 14px;
+}
+
+.branch-add-option small {
+    color: #667085;
+    font-size: 12px;
+}

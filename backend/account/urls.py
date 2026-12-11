@@ -6,6 +6,8 @@ from .generic_hierarchy_api import OrgUnitTypeList, CustomerOrgConfig, AllowedOr
 
 from .hierarchy_site_views import create_hierarchy_site, create_hierarchy_branch, assign_zonal_geography, assign_zonal_next_level, zonal_next_level_options
 from .cloud_views import CloudCustomerListView, CloudUserListView
+# from import_excel.branch_import_views import BranchExcelImportView
+from .import_excel.branch_import_views import BranchExcelImportView
 from .views import (
     DeviceDetailView,
     CloudDeviceDetailView,
@@ -137,6 +139,7 @@ urlpatterns = [
     path("regions/", RegionListView.as_view()),
     path("divisions/", DivisionListView.as_view()),
     path("branches/", BranchListView.as_view()),
+    path("branches/import-excel/", BranchExcelImportView.as_view(), name="branch-excel-import"),
     path("branches/<uuid:pk>/", BranchDetailView.as_view(), name="branch-detail"),
     path("branches/assignments/", branch_assignments),
     path("branches/ownership/", branch_ownership),

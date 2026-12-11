@@ -1160,18 +1160,18 @@ function ACCreation() {
 
           <div className="admins-toolbar">
             <div style={{ position: "relative", flex: 1 }}>
-              <FiSearch
+              {/* <FiSearch
                 style={{
                   position: "absolute",
                   left: 12,
                   top: 12,
                   color: "#9ca3af",
                 }}
-              />
+              /> */}
 
               <input
                 className="admins-search"
-                style={{ paddingLeft: 36, width: "100%" }}
+                style={{ width: "100%" }}
                 placeholder="Search by AC ID, device, customer or branch..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -1545,7 +1545,6 @@ function ACCreation() {
                     value={creationBranchId}
                     onChange={(event) => setCreationBranchId(event.target.value)}
                     disabled={branchesLoading || saving}
-                    required
                   >
                     <option value="">{branchesLoading ? "Loading branches..." : "Select a branch"}</option>
                     {branches.map((branch) => (

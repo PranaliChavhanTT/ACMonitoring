@@ -6051,12 +6051,12 @@ class ZoneListView(generics.ListCreateAPIView):
         # Legacy JSON-seeded rows use the historical `<source-code>-C<customer>`
         # code suffix. Do not show them as customer-created zones. Keep the DB
         # records untouched to preserve any old FK/device/site relationships.
-        scoped_customer_ids = list(qs.values_list("customer_id", flat=True).distinct())
-        for scoped_customer_id in scoped_customer_ids:
-            qs = qs.exclude(
-                customer_id=scoped_customer_id,
-                code__endswith=f"-C{scoped_customer_id}",
-            )
+        # scoped_customer_ids = list(qs.values_list("customer_id", flat=True).distinct())
+        # for scoped_customer_id in scoped_customer_ids:
+        #     qs = qs.exclude(
+        #         customer_id=scoped_customer_id,
+        #         code__endswith=f"-C{scoped_customer_id}",
+        #     )
         return qs.order_by("name")
 
     def perform_create(self, serializer):

@@ -36,16 +36,38 @@ export function normalizeTimeRange(input) {
   };
 }
 
-/** Is the selection a historical window (anything other than "Live")? */
-export const isWindowed = (selection) => (selection?.preset || "today") !== "today";
+export const isWindowed = (selection) =>
+  selection?.preset !== LIVE;
 
-/**
- * Resolve a selection to concrete epoch-ms bounds, or null for "Live"
- * (no window: widgets show their live snapshot).
- */
 export function resolveTimeRange(selection, now = new Date()) {
-  if (!isWindowed(selection)) return null;
-  return getViewRange(selection.preset, 0, now, selection.customFrom, selection.customTo);
+
+  // Only Live should return null
+  if (!selection || selection.preset === LIVE) {
+    return null;
+  }
+
+  // Today: midnight to midnight
+  if (selection.preset === "today") {
+    const from = new Date(now);
+    from.setHours(0, 0, 0, 0);
+
+    const to = new Date(from);
+    to.setDate(to.getDate() + 1);
+
+    return {
+      from: from.getTime(),
+      to: to.getTime(),
+    };
+  }
+
+  // Other time ranges remain unchanged
+  return getViewRange(
+    selection.preset,
+    0,
+    now,
+    selection.customFrom,
+    selection.customTo
+  );
 }
 
 /** Validation message for a custom range, or "" when fine. */
