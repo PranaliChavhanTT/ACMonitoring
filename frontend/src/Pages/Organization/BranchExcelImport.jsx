@@ -789,7 +789,7 @@ function BranchExcelImport({ apiBase, customerId, onImported, open = false, onCl
 
         if (errors.length) {
           setValidationErrors(errors);
-          setShowErrors(true);
+          // setShowErrors(true);
           setMessage(result.message || "Validation failed. No branches were saved.");
         } else {
           const details =
@@ -876,6 +876,48 @@ function BranchExcelImport({ apiBase, customerId, onImported, open = false, onCl
               <p className={`bei-message ${isSuccess ? "success" : "error"}`} role="status">
                 {message}
               </p>
+            )}
+
+            {validationErrors.length > 0 && (
+              <div className="bei-inline-errors">
+                {/* <div className="bei-error-header">
+                  <div>
+                    <h3>
+                      <AlertTriangle size={20} />
+                      Excel Validation Errors
+                    </h3>
+                    <p>
+                      {validationErrors.length} validation error(s) found.
+                      No branches were saved.
+                    </p>
+                  </div>
+                </div> */}
+
+                <div className="bei-error-table-wrap">
+                  <table className="bei-error-table">
+                    <thead>
+                      <tr>
+                        <th>Excel Row</th>
+                        <th>Column</th>
+                        <th>Error Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {validationErrors.map((error, index) => (
+                        <tr key={`${error.row}-${error.column}-${index}`}>
+                          <td>{error.row ?? "-"}</td>
+                          <td>
+                            <strong>{error.column || "Row Validation"}</strong>
+                          </td>
+                          <td className="bei-error-description">
+                            {error.message}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             )}
           </div>
 

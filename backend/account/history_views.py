@@ -1,4 +1,3 @@
-
 """Chart history served ONLY from the local ``telemetry_aggregate`` table.
 
 Nothing in this module talks to ThingsBoard / 3TP.  The ingest path
@@ -220,6 +219,29 @@ def _fetch(ids, start, end):
             .order_by("bucket_start").values(*fields).iterator(chunk_size=5_000))
 
 
+
+def _fetch_energy(ids, start, end):
+    """Read only columns needed by the organization energy trend."""
+    return (TelemetryAggregate.objects
+            .filter(interval_seconds=BASE_INTERVAL, device_id__in=ids,
+                    bucket_start__gte=start, bucket_start__lte=end)
+            .order_by("bucket_start")
+            .values("device_id", "bucket_start", "energy_delta", "sample_count")
+            .iterator(chunk_size=10_000))
+
+
+def rollup_energy(rows, interval):
+    """Compact energy-only rollup; avoids processing voltage/current/climate columns."""
+    out = {}
+    for row in rows:
+        key = (row["device_id"], _floor(row["bucket_start"], interval))
+        bucket = out.get(key)
+        if bucket is None:
+            bucket = out[key] = {"device_id": row["device_id"], "t": key[1], "n": 0, "energy": 0.0}
+        bucket["n"] += int(row.get("sample_count") or 0) or 1
+        bucket["energy"] += float(row.get("energy_delta") or 0)
+    return out
+
 def _iso(epoch):
     return datetime.fromtimestamp(epoch, dt_tz.utc).isoformat()
 
@@ -271,9 +293,37 @@ def current_history(request):
     if problem:
         return _bad(problem, 403 if "access" in problem else 404)
 
-    per_device = rollup(_fetch(ids, start, end), interval) if ids else {}
+    import time, logging
+    log = logging.getLogger(__name__)
+
+    t0 = time.perf_counter()
+    ids, problem = scoped_device_ids(request)
+    t1 = time.perf_counter()
+    if problem:
+        return _bad(problem, 403 if "access" in problem else 404)
 
     by_device = str(params.get("by_device", "")).lower() in ("1", "true", "yes")
+    if ids and metric == "energy" and not by_device:
+        rows = list(_fetch_energy(ids, start, end))
+        t2 = time.perf_counter()
+        per_device = rollup_energy(rows, interval)
+    else:
+        rows = list(_fetch(ids, start, end)) if ids else []
+        t2 = time.perf_counter()
+        per_device = rollup(rows, interval) if ids else {}
+    t3 = time.perf_counter()
+
+    log.warning(
+        "current_history: scope=%.2fs fetch=%.2fs (%d rows) rollup=%.2fs devices=%d",
+        t1 - t0, t2 - t1, len(rows), t3 - t2, len(ids or []),
+    )
+
+    by_device = str(params.get("by_device", "")).lower() in ("1", "true", "yes")
+    if ids and metric == "energy" and not by_device:
+        per_device = rollup_energy(_fetch_energy(ids, start, end), interval)
+    else:
+        per_device = rollup(_fetch(ids, start, end), interval) if ids else {}
+
     separate, merged, with_data = {}, {}, set()
     for (device_id, t), b in per_device.items():
         if metric == "energy":

@@ -2948,47 +2948,6 @@ function Locations () {
         }
         setZonalParentModal({ level, parentId });
         return;
-        // const code = name.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString().slice(-6);
-        // const payload = { name, code };
-        // if (level === "zone") payload.customer = selectedCustomer;
-        // if (level === "circle") payload.zone = parentId;
-        // if (level === "region") {
-        //     if (parentLevel === "circle") payload.circle = parentId;
-        //     else if (parentLevel === "zone") payload.zone = parentId;
-        // }
-        // if (level === "division") payload.region = parentId;
-
-        // const endpoint = ({ zone: "zones", circle: "circles", region: "regions", division: "divisions" })[level];
-        // try {
-        //     setFormError("");
-        //     setSuccess("");
-        //     const created = await fetchJSON(`${API_BASE}/${endpoint}/`, {
-        //         method: "POST",
-        //         body: JSON.stringify(payload),
-        //     });
-        //     const createdRecord = created?.data ?? created?.[level] ?? created;
-        //     const createdId = getItemId(createdRecord);
-        //     if (!createdId) throw new Error(`${hierarchyLabel(level)} was created, but the API did not return its ID.`);
-
-        //     const params = new URLSearchParams({
-        //         hierarchy: "ZONAL", customer_id: selectedCustomer, t: String(Date.now()),
-        //     });
-        //     const tree = await fetchJSON(`${FILTER_LOCATIONS_URL}?${params.toString()}`);
-        //     setCustomerLocationTree(Array.isArray(tree?.data) ? tree.data : []);
-        //     setHierarchySelection((previous) => {
-        //         const next = { ...previous, [level]: createdId };
-        //         const start = zonalParentLevels.indexOf(level);
-        //         for (let i = start + 1; i < zonalParentLevels.length; i++) next[zonalParentLevels[i]] = "";
-        //         return next;
-        //     });
-        //     if (level === "zone") {
-        //         const zones = await fetchJSON(`${API_BASE}/zones/?customer=${encodeURIComponent(selectedCustomer)}`);
-        //         setZoneRecords(getList(zones));
-        //     }
-        //     setSuccess(`${hierarchyLabel(level)} added and selected.`);
-        // } catch (err) {
-        //     setFormError(err.message || `Unable to add ${hierarchyLabel(level)}.`);
-        // }
     };
 
     const buildZoneConfig = (zoneType, coverageType) => {
@@ -4410,7 +4369,13 @@ function Locations () {
                                 <span>
                                     <strong>Import Excel</strong>
                                     <small>Upload an Excel file to add multiple branches.</small>
+                                    {!selectedCustomer && (
+                                        <p className="customer-required-message">
+                                            Please select a customer before importing an Excel file.
+                                        </p>
+                                    )}
                                 </span>
+                                
                             </button>
                         </div>
                     </div>

@@ -12,6 +12,8 @@ from .views import (
     DeviceDetailView,
     CloudDeviceDetailView,
     SiteDetailView,
+    StateElectricityCostListView,
+    StateElectricityCostUpdateView,
     analytics,
     profile,
     AdminDetailView, 
@@ -173,4 +175,7 @@ urlpatterns = [
     
     path("ai-dashboard-analysis/", ai_dashboard_analysis),
     path("ai/analyze/", ai_dashboard_analysis),
+
+    path( "state-electricity-costs/", StateElectricityCostListView.as_view(), ),
+    path( "state-electricity-costs/<str:state_name>/", StateElectricityCostUpdateView.as_view(), ),
 ]

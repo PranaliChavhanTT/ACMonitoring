@@ -1507,3 +1507,59 @@ class OrgUnitGeoCoverage(models.Model):
             raise ValidationError({"taluka": "Taluka must belong to the selected district."})
         if self.city and self.taluka_id and self.city.taluka_id != self.taluka_id:
             raise ValidationError({"city": "City must belong to the selected taluka."})
+
+
+class StateElectricityCost(models.Model):
+    state_name = models.CharField(
+        max_length=255,
+        unique=True,
+        db_index=True
+    )
+
+    discom = models.CharField(
+        max_length=500,
+        blank=True,
+        default=""
+    )
+
+    cost_100 = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    cost_300 = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    cost_500 = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    tariff_year = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
+    city_ac_cost = models.CharField(
+        max_length=255,
+        blank=True,
+        default=""
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "state_electricity_costs"
+        ordering = ["state_name"]
+
+    def __str__(self):
+        return self.state_name

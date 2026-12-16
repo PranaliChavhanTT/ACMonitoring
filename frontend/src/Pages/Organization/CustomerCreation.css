@@ -1349,3 +1349,68 @@
   animation: physical-node-spin .7s linear infinite;
 }
 @keyframes physical-node-spin { to { transform: rotate(360deg); } }
+
+
+/* Fix Geographical / Zonal hierarchy option alignment */
+.admins-form .hierarchy-option__inner {
+  display: flex;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+.admins-form .hierarchy-option__inner input[type="radio"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #2563eb;
+}
+
+.admins-form .hierarchy-option__inner > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.hierarchy-option {
+  justify-content: flex-start;
+}
+
+.hierarchy-option__label {
+  margin: 0 0 6px;
+}
+
+
+/* Active checkbox alignment */
+.admins-form .customer-active-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.admins-form .customer-active-row .checkbox-row {
+  display: inline-flex;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px !important;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  align-self: auto;
+  cursor: pointer;
+}
+
+.admins-form .customer-active-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 16px;
+  accent-color: #2563eb;
+}

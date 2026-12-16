@@ -1839,3 +1839,15 @@
     color: #667085;
     font-size: 12px;
 }
+
+.customer-required-message {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #dc2626;
+    text-align: center;
+}
+
+.branch-add-options button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

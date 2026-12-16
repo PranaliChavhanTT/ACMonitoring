@@ -114,23 +114,53 @@ function normalizeList(result) {
 const customerNameOf = (c) => c?.company ?? c?.bank_name ?? c?.name ?? "";
 const customerEmailOf = (c) => c?.company_email ?? c?.email ?? "";
 
+// const getCustomerHierarchyPath = (customer) => {
+//   const t = customer?.hierarchy_type;
+//   if (t === "GEOGRAPHICAL") return "Geographical";
+//   if (t === "ZONAL") {
+//     const config = customer?.zonal_hierarchy_config || {};
+//     const levels = Array.isArray(config.levels) && config.levels.length
+//       ? config.levels
+//       : ["zone", "circle", "branch", "floor"];
+//     const names = config.level_names || config.display_names || config.levelNames || {};
+//     const titleFor = (lvl) =>
+//       typeof names[lvl] === "string" && names[lvl].trim()
+//         ? names[lvl].trim()
+//         : lvl.charAt(0).toUpperCase() + lvl.slice(1);
+//     return ["India", ...levels.map(titleFor)].join(" → ");
+//   }
+//   return "-";
+// };
+
+
 const getCustomerHierarchyPath = (customer) => {
-  const t = customer?.hierarchy_type;
-  if (t === "GEOGRAPHICAL") return "Geographical";
-  if (t === "ZONAL") {
+  if (customer?.hierarchy_type === "GEOGRAPHICAL") {
+    return "GEOGRAPHICAL";
+    return "India → State → District → Taluka → Branch";
+  }
+
+  if (customer?.hierarchy_type === "ZONAL") {
     const config = customer?.zonal_hierarchy_config || {};
     const levels = Array.isArray(config.levels) && config.levels.length
       ? config.levels
       : ["zone", "circle", "branch", "floor"];
-    const names = config.level_names || config.display_names || config.levelNames || {};
-    const titleFor = (lvl) =>
-      typeof names[lvl] === "string" && names[lvl].trim()
-        ? names[lvl].trim()
-        : lvl.charAt(0).toUpperCase() + lvl.slice(1);
-    return ["India", ...levels.map(titleFor)].join(" → ");
+
+    const labels = config.labels || {};
+
+    return [
+      "India",
+      ...levels.map((level) => {
+        const label = labels[level];
+        return typeof label === "string" && label.trim()
+          ? label.trim()
+          : ZONAL_LEVEL_DEFAULT_LABELS[level] || level;
+      }),
+    ].join(" → ");
   }
+
   return "-";
 };
+
 
 const getHeadOfficeHierarchy = (customer) => {
   const t = customer?.hierarchy_type;
@@ -880,7 +910,7 @@ function CustomerCreation() {
                           }}
                         >
                           {/* ASSIGN SITE */}
-                          <button
+                          {/* <button
                             type="button"
                             title="Assign Site"
                             aria-label={`Assign site to ${customerNameOf(customer)}`}
@@ -888,7 +918,7 @@ function CustomerCreation() {
                             onClick={() => openAssignSite(customer.id)}
                           >
                             <FiMapPin size={16} />
-                          </button>
+                          </button> */}
 
                           {/* EDIT */}
                           <button
@@ -1167,17 +1197,18 @@ function CustomerCreation() {
                 </p>
               )}
             </div>
-
-            <div className="assign-card--spaced">
+            
+            <div className="customer-active-row">
               <label className="checkbox-row">
                 <input
                   type="checkbox"
                   checked={form.is_active}
                   onChange={(e) => handleFieldChange("is_active", e.target.checked)}
                 />
-                Active
+                <span>Active</span>
               </label>
             </div>
+
 
             {formError && <div className="form-error">{formError}</div>}
 

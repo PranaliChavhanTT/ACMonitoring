@@ -10,8 +10,8 @@ Environment variables:
     TPT_PASSWORD    ThingsBoard login password.
 
 PowerShell example:
-    $env:TPT_USERNAME = "pranali@tapasyatech.in"
-    $env:TPT_PASSWORD = "Tenant!@#"
+$env:TPT_USERNAME = "pranali@tapasyatech.in"
+$env:TPT_PASSWORD = "Tenant!@#"
 """
 
 from __future__ import annotations
@@ -34,14 +34,38 @@ USERNAME = os.getenv("TPT_USERNAME")
 PASSWORD = os.getenv("TPT_PASSWORD")
 
 # Actual ThingsBoard device UUID.
+
 # DEVICE_ID = "b438b1d0-c3d9-11f1-9fbd-e7ab598bb869"
 # DEVICE_NAME = "AC001"
+# BRANCH_LATITUDE = 18.508700
+# BRANCH_LONGITUDE = 73.812500
 
-DEVICE_ID = "fdf8b310-c3d9-11f1-9fbd-e7ab598bb869"
-DEVICE_NAME = "AC002"
+# DEVICE_ID = "fdf8b310-c3d9-11f1-9fbd-e7ab598bb869"
+# DEVICE_NAME = "AC002"
+# BRANCH_LATITUDE = 18.463500
+# BRANCH_LONGITUDE = 73.834100
 
-BRANCH_LATITUDE = 18.463500
-BRANCH_LONGITUDE = 73.834100
+# DEVICE_ID = "1f4d0d40-d6a4-11f1-b0fa-0d1a0230425c"
+# DEVICE_NAME = "TEST-AC-01"
+# BRANCH_LATITUDE = 9.966600
+# BRANCH_LONGITUDE= 76.284100
+
+DEVICE_ID = "937e3ae0-d6a4-11f1-b0fa-0d1a0230425c"
+DEVICE_NAME = "TEST-AC-02"
+BRANCH_LATITUDE = 31.634000
+BRANCH_LONGITUDE= 74.872300
+
+# DEVICE_ID = "485248e0-e1ad-11f1-b0fa-0d1a0230425c"
+# DEVICE_NAME = "TEST-AC-03"
+# BRANCH_LATITUDE = 31.634000
+# BRANCH_LONGITUDE= 74.872300
+
+# DEVICE_ID = "22eaf300-e1b1-11f1-b0fa-0d1a0230425c"
+# DEVICE_NAME = "TEST-AC-04"
+# BRANCH_LATITUDE = 31.634000
+# BRANCH_LONGITUDE= 74.872300
+
+
 
 TELEMETRY_KEYS = [
     "voltage",
@@ -117,10 +141,6 @@ def fetch_telemetry(start_ts: int, end_ts: int) -> dict:
 
     return response.json()
 
-
-# ==========================================================================
-# Fetch historical outdoor weather
-# ==========================================================================
 
 def fetch_outdoor_weather(
     start_time: datetime,

@@ -1,6 +1,7 @@
 
 # My current view
 
+from decimal import Decimal, InvalidOperation
 import json
 import os
 import time
@@ -8,6 +9,7 @@ import threading
 import traceback
 import hashlib
 import uuid
+from functools import lru_cache
 
 from django.core import serializers
 from django.db.models import Q
@@ -55,6 +57,7 @@ from .models import (
     LocationState,
     LocationZone,
     SiteDeviceMapping,
+    StateElectricityCost,
     User,
     Organization,
     Customer,
@@ -3121,36 +3124,41 @@ def build_location_index():
     return index
 
 
-def build_device_location_map():
-    if not os.path.exists(DEVICE_LOCATION_MAP_FILE):
-        return {}
-
+@lru_cache(maxsize=4)
+def _load_device_location_map(path, modified_ns, file_size):
+    """Cache the JSON mapping until its file metadata changes."""
     try:
-        with open(DEVICE_LOCATION_MAP_FILE, "r", encoding="utf-8-sig") as file:
+        with open(path, "r", encoding="utf-8-sig") as file:
             mappings = json.load(file)
-
         if isinstance(mappings, list):
             return {
-                item.get("ac_id"): item
+                str(item.get("ac_id")): item
                 for item in mappings
                 if isinstance(item, dict) and item.get("ac_id")
             }
-
         if isinstance(mappings, dict):
             result = {}
             for ac_id, value in mappings.items():
                 if isinstance(value, dict):
                     item = dict(value)
                     item.setdefault("ac_id", ac_id)
-                    result[ac_id] = item
+                    result[str(ac_id)] = item
                 else:
-                    result[ac_id] = {"ac_id": ac_id, "floor_id": value}
+                    result[str(ac_id)] = {"ac_id": ac_id, "floor_id": value}
             return result
+    except (OSError, json.JSONDecodeError, TypeError):
+        pass
+    return {}
 
-        return {}
 
-    except (json.JSONDecodeError, TypeError):
+def build_device_location_map():
+    try:
+        stat = os.stat(DEVICE_LOCATION_MAP_FILE)
+    except OSError:
         return {}
+    return _load_device_location_map(
+        DEVICE_LOCATION_MAP_FILE, stat.st_mtime_ns, stat.st_size
+    )
 
 
 def save_device_location_map(device_map):
@@ -3564,10 +3572,10 @@ def user_can_see_ac(user, ac_id, device_map, branch_index):
     )
 
 
-def scope_ac_records(records, user):
+def scope_ac_records(records, user, device_map=None):
     if user.role == Role.ORG_SUPER_ADMIN:
         return records
-    device_map = build_device_location_map()
+    device_map = device_map if device_map is not None else build_device_location_map()
     idx = ownership.build_branch_index()
     visible = [r for r in records if user_can_see_ac(user, r.get("ac_id", ""), device_map, idx)]
     if user.role == Role.BR_ADMIN:
@@ -4885,28 +4893,30 @@ ZONAL_FIELDS = [
 ]
 
 
-def resolve_ac_location(ac_id, device_map):
-    # Prefer the actual database relationships over a stale JSON map.
+def resolve_ac_location(ac_id, device_map, device=None):
+    # Prefer preloaded database relationships over a stale JSON map.
     try:
-        device = (
-            ACDevice.objects
-            .select_related(
-                "branch__taluka__district__state",
-                "branch__city__taluka__district__state",
-                "branch__division__region__circle__zone",
-                "site__branch__taluka__district__state",
-                "site__branch__city__taluka__district__state",
-                "site__branch__division__region__circle__zone",
-                "site__floor__building",
-                "site__building",
-                "site__room",
-                "floor__building",
-                "building",
-                "room",
+        if device is None:
+            device = (
+                ACDevice.objects
+                .select_related(
+                    "branch__taluka__district__state",
+                    "branch__city__taluka__district__state",
+                    "branch__division__region__circle__zone",
+                    "site__branch__taluka__district__state",
+                    "site__branch__city__taluka__district__state",
+                    "site__branch__division__region__circle__zone",
+                    "site__floor__building",
+                    "site__building",
+                    "site__room",
+                    "floor__building",
+                    "building",
+                    "room",
+                    "branch__customer",
+                )
+                .filter(ac_id=ac_id)
+                .first()
             )
-            .filter(ac_id=ac_id)
-            .first()
-        )
 
         if device:
             branch = device.branch
@@ -5048,7 +5058,85 @@ def resolve_ac_location(ac_id, device_map):
     }
 
 
-def filter_by_location(data, request):
+
+def build_ac_location_cache(records, device_map):
+    """Resolve all AC locations in one database query instead of one per row."""
+    ac_ids = {str(row.get("ac_id", "")).strip() for row in records if row.get("ac_id")}
+    if not ac_ids:
+        return {}
+
+    devices = ACDevice.objects.select_related(
+        "branch__taluka__district__state",
+        "branch__city__taluka__district__state",
+        "branch__division__region__circle__zone",
+        "branch__customer",
+        "site__branch__taluka__district__state",
+        "site__branch__city__taluka__district__state",
+        "site__branch__division__region__circle__zone",
+        "site__branch__customer",
+        "site__floor__building",
+        "site__building",
+        "site__room",
+        "floor__building",
+        "building",
+        "room",
+    ).filter(ac_id__in=ac_ids)
+
+    return {
+        device.ac_id: resolve_ac_location(device.ac_id, device_map, device=device)
+        for device in devices
+    }
+
+
+def build_branch_location_cache(records, location_cache, device_map):
+    """Fetch coordinates only for branches represented in this response."""
+    from uuid import UUID
+
+    branch_ids, branch_codes, branch_names = set(), set(), set()
+    customer_names = set()
+    for record in records:
+        ac_id = str(record.get("ac_id", "")).strip()
+        info = device_map.get(ac_id, {}) or {}
+        loc = (location_cache or {}).get(ac_id) or {}
+        geo, zon = loc.get("geographical") or {}, loc.get("zonal") or {}
+        branch_ref = info.get("branch_id") or geo.get("branch_id") or zon.get("branch_id")
+        if branch_ref:
+            try:
+                branch_ids.add(UUID(str(branch_ref)))
+            except (ValueError, TypeError, AttributeError):
+                branch_codes.add(str(branch_ref))
+        branch_name = geo.get("branch_name") or zon.get("branch_name") or info.get("branch_name")
+        if branch_name:
+            branch_names.add(str(branch_name))
+            if info.get("customer_id"):
+                customer_names.add((str(info["customer_id"]), str(branch_name).lower()))
+
+    query = Q()
+    if branch_ids:
+        query |= Q(pk__in=branch_ids)
+    if branch_codes:
+        query |= Q(code__in=branch_codes)
+    if branch_names:
+        query |= Q(name__in=branch_names)
+    if not (branch_ids or branch_codes or branch_names):
+        return ({}, {}, {}, {})
+
+    by_id, by_code, by_customer_name, by_name = {}, {}, {}, {}
+    branches = Branch.objects.filter(query).only(
+        "id", "code", "name", "customer_id", "latitude", "longitude"
+    )
+    for branch in branches.iterator(chunk_size=500):
+        coords = (branch.latitude, branch.longitude)
+        by_id[str(branch.pk)] = coords
+        if branch.code:
+            by_code[str(branch.code).lower()] = coords
+        if branch.customer_id:
+            by_customer_name[(str(branch.customer_id), branch.name.lower())] = coords
+        by_name.setdefault(branch.name.lower(), coords)
+    return by_id, by_code, by_customer_name, by_name
+
+
+def filter_by_location(data, request, device_map=None, location_cache=None):
     hierarchy = request.GET.get("hierarchy", "").strip().upper()
 
     zone     = request.GET.get("zone", "").strip()
@@ -5077,7 +5165,9 @@ def filter_by_location(data, request):
 
     def keep(record):
         ac_id = str(record.get("ac_id", "") or "").strip()
-        loc   = resolve_ac_location(ac_id, device_map)
+        loc = (location_cache or {}).get(ac_id)
+        if loc is None:
+            loc = resolve_ac_location(ac_id, device_map or {})
 
         # A specific AC selection narrows the returned telemetry rows to that AC.
         if selected_ac_id and ac_id.casefold() != selected_ac_id.casefold():
@@ -5147,57 +5237,63 @@ def filter_by_location(data, request):
     return [record for record in data if keep(record)]
 
 
-def attach_location(record, device_map):
+def attach_location(record, device_map, location_cache=None, branch_cache=None):
     enriched = dict(record)
-    ac_id = record.get("ac_id", "")
+    ac_id = str(record.get("ac_id", ""))
     device_info = device_map.get(ac_id, {}) or {}
-    loc = resolve_ac_location(ac_id, device_map) or {}
+    loc = (location_cache or {}).get(ac_id) or resolve_ac_location(ac_id, device_map)
     geographical = loc.get("geographical") or {}
     zonal = loc.get("zonal") or {}
 
     enriched.update(geographical)
     enriched.update(zonal)
-
     if loc.get("site_id"):
         enriched["site_id"] = loc["site_id"]
     if loc.get("device_name"):
         enriched["device_name"] = loc["device_name"]
-
     enriched["location_type"] = loc.get("location_type", "")
     enriched["hierarchy_type"] = loc.get("hierarchy_type", "")
 
-    branch_ref = (
-        device_info.get("branch_id")
-        or geographical.get("branch_id")
-        or zonal.get("branch_id")
-    )
-    branch_obj = None
-    if branch_ref:
-        try:
-            branch_obj = Branch.objects.filter(pk=branch_ref).first()
-        except (ValueError, TypeError, DjangoValidationError):
-            branch_obj = None
-        if branch_obj is None:
-            branch_obj = Branch.objects.filter(code__iexact=str(branch_ref)).first()
-
-    if branch_obj is None:
-        branch_name = (
-            geographical.get("branch_name")
-            or zonal.get("branch_name")
-            or device_info.get("branch_name")
-        )
-        if branch_name:
+    branch_ref = (device_info.get("branch_id") or geographical.get("branch_id") or zonal.get("branch_id"))
+    latitude = longitude = None
+    if branch_cache:
+        by_id, by_code, by_customer_name, by_name = branch_cache
+        if branch_ref:
+            coords = by_id.get(str(branch_ref)) or by_code.get(str(branch_ref).lower())
+        else:
+            coords = None
+        if not coords:
+            branch_name = geographical.get("branch_name") or zonal.get("branch_name") or device_info.get("branch_name")
             customer_ref = device_info.get("customer_id")
-            branch_query = Branch.objects.filter(name__iexact=str(branch_name))
-            if customer_ref:
-                branch_query = branch_query.filter(customer_id=customer_ref)
-            branch_obj = branch_query.first()
+            if branch_name and customer_ref:
+                coords = by_customer_name.get((str(customer_ref), str(branch_name).lower()))
+            if not coords and branch_name:
+                coords = by_name.get(str(branch_name).lower())
+        if coords:
+            latitude, longitude = coords
+    else:
+        branch_obj = None
+        if branch_ref:
+            try:
+                branch_obj = Branch.objects.filter(pk=branch_ref).first()
+            except (ValueError, TypeError, DjangoValidationError):
+                branch_obj = Branch.objects.filter(code__iexact=str(branch_ref)).first()
+        if branch_obj is None:
+            branch_name = geographical.get("branch_name") or zonal.get("branch_name") or device_info.get("branch_name")
+            if branch_name:
+                query = Branch.objects.filter(name__iexact=str(branch_name))
+                if device_info.get("customer_id"):
+                    query = query.filter(customer_id=device_info["customer_id"])
+                branch_obj = query.first()
+        latitude = branch_obj.latitude if branch_obj and branch_obj.latitude is not None else device_info.get("latitude")
+        longitude = branch_obj.longitude if branch_obj and branch_obj.longitude is not None else device_info.get("longitude")
 
-    latitude = branch_obj.latitude if branch_obj and branch_obj.latitude is not None else device_info.get("latitude")
-    longitude = branch_obj.longitude if branch_obj and branch_obj.longitude is not None else device_info.get("longitude")
+    if latitude is None:
+        latitude = device_info.get("latitude")
+    if longitude is None:
+        longitude = device_info.get("longitude")
     enriched["latitude"] = float(latitude) if latitude not in (None, "") else None
     enriched["longitude"] = float(longitude) if longitude not in (None, "") else None
-
     return enriched
 
 # DATA VIEWS
@@ -5205,11 +5301,12 @@ def attach_location(record, device_map):
 def ac_data_with_location(request):
     try:
         data = get_telemetry_records()
-        data = scope_ac_records(data, request.user)
-        data = filter_by_location(data, request)
-
         device_map = build_device_location_map()
-        data = [attach_location(rec, device_map) for rec in data]
+        data = scope_ac_records(data, request.user, device_map)
+        location_cache = build_ac_location_cache(data, device_map)
+        data = filter_by_location(data, request, device_map, location_cache)
+        branch_cache = build_branch_location_cache(data, location_cache, device_map) if data else None
+        data = [attach_location(rec, device_map, location_cache, branch_cache) for rec in data]
 
         return JsonResponse(
             {"status": "success", "count": len(data), "data": data},
@@ -5236,11 +5333,12 @@ def ac_data(request):
             return JsonResponse({"status": "error", "message": str(exc)}, status=400)
 
         data = get_telemetry_records()
-        data = scope_ac_records(data, request.user)
-        data = filter_by_location(data, request)
-
         device_map = build_device_location_map()
-        data = [attach_location(rec, device_map) for rec in data]
+        data = scope_ac_records(data, request.user, device_map)
+        location_cache = build_ac_location_cache(data, device_map)
+        data = filter_by_location(data, request, device_map, location_cache)
+        branch_cache = build_branch_location_cache(data, location_cache, device_map) if data else None
+        data = [attach_location(rec, device_map, location_cache, branch_cache) for rec in data]
 
         if window:
             data = apply_time_range(data, window)
@@ -10050,3 +10148,140 @@ def ensure_branch_asset(branch):
         branch.tpt_sync_error = _one_line(exc, 1000)
         branch.save(update_fields=["tpt_sync_status", "tpt_sync_error"])
         raise
+
+
+class StateElectricityCostListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # Get distinct active state names from existing customer hierarchies.
+        state_names = (
+            State.objects
+            .filter(is_active=True)
+            .values_list("name", flat=True)
+            .distinct()
+            .order_by("name")
+        )
+
+        costs = {
+            item.state_name: item
+            for item in StateElectricityCost.objects.all()
+        }
+
+        data = []
+
+        for state_name in state_names:
+            record = costs.get(state_name)
+
+            data.append({
+                "state_name": state_name,
+                "discom": record.discom if record else "",
+                "cost_100": (
+                    str(record.cost_100)
+                    if record and record.cost_100 is not None else None
+                ),
+                "cost_300": (
+                    str(record.cost_300)
+                    if record and record.cost_300 is not None else None
+                ),
+                "cost_500": (
+                    str(record.cost_500)
+                    if record and record.cost_500 is not None else None
+                ),
+                "tariff_year": record.tariff_year if record else "",
+                "city_ac_cost": record.city_ac_cost if record else "",
+                "configured": record is not None,
+            })
+
+        return Response({
+            "status": "success",
+            "count": len(data),
+            "data": data
+        })
+
+
+class StateElectricityCostUpdateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, state_name):
+        # Only organization super admins can modify global tariff data.
+        if request.user.role != Role.ORG_SUPER_ADMIN:
+            return Response(
+                {"message": "You do not have permission to update global costs."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        state_name = state_name.strip()
+
+        # Validate that the state exists in the existing database.
+        if not State.objects.filter(
+            name__iexact=state_name,
+            is_active=True
+        ).exists():
+            return Response(
+                {"message": "State not found in the existing state database."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        allowed_fields = {
+            "discom",
+            "cost_100",
+            "cost_300",
+            "cost_500",
+            "tariff_year",
+            "city_ac_cost",
+        }
+
+        update_data = {
+            key: value
+            for key, value in request.data.items()
+            if key in allowed_fields
+        }
+
+        if not update_data:
+            return Response(
+                {"message": "No valid fields provided."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        for field in ("cost_100", "cost_300", "cost_500"):
+            if field in update_data:
+                value = update_data[field]
+
+                if value in (None, ""):
+                    update_data[field] = None
+                    continue
+
+                try:
+                    number = Decimal(str(value))
+                    if not number.is_finite() or number < 0:
+                        raise InvalidOperation
+                    update_data[field] = number
+                except (InvalidOperation, ValueError, TypeError):
+                    return Response(
+                        {"message": f"Invalid value for {field}."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+        record, created = StateElectricityCost.objects.get_or_create(
+            state_name=state_name
+        )
+
+        for field, value in update_data.items():
+            setattr(record, field, value)
+
+        record.save()
+
+        return Response({
+            "status": "success",
+            "message": "State electricity cost saved successfully.",
+            "data": {
+                "state_name": record.state_name,
+                "discom": record.discom,
+                "cost_100": str(record.cost_100) if record.cost_100 is not None else None,
+                "cost_300": str(record.cost_300) if record.cost_300 is not None else None,
+                "cost_500": str(record.cost_500) if record.cost_500 is not None else None,
+                "tariff_year": record.tariff_year,
+                "city_ac_cost": record.city_ac_cost,
+            }
+        })

@@ -337,6 +337,7 @@ function Org_Dashboard() {
 
     const [apiData, setApiData] = useState([]);
     const [loading, setLoading] = useState(true);
+    const dataRequestRef = useRef({ inFlight: false, controller: null, hasLoaded: false });
     const [error, setError] = useState("");
     const [lastUpdated, setLastUpdated] = useState(null);
 
@@ -529,51 +530,56 @@ function Org_Dashboard() {
     }, [currentUser?.role]);
 
     const fetchACData = useCallback(async () => {
+        // Do not allow a slow response to stack up behind the 2-second poll.
+        if (dataRequestRef.current.inFlight) return;
+
+        const controller = new AbortController();
+        dataRequestRef.current.inFlight = true;
+        dataRequestRef.current.controller = controller;
+
         try {
-            setLoading(true);
+            // Keep the existing dashboard visible during background refreshes.
+            if (!dataRequestRef.current.hasLoaded) setLoading(true);
             const params = new URLSearchParams();
 
             if (filters.hierarchy) params.append("hierarchy", filters.hierarchy);
-
-            // FILTER_KEYS.forEach((key) => {
-            //     const value = filters[key];
-            //     if (value) params.append(key, value);
-            // });
-
             FILTER_KEYS.forEach((key) => {
                 const value = filters[key];
-
-                if (value) {
-                    params.append(key, value);
-                }
+                if (value) params.append(key, value);
             });
 
-            // Global time filter: the backend re-computes energy / averages for the window.
             if (!timeRangeError) applyTimeRangeParams(params, timeRange);
-
-            params.append("t", Date.now());
             const url = `${API_URL}?${params.toString()}`;
 
             const response = await fetch(url, {
                 method: "GET",
                 cache: "no-store",
                 headers: authHeaders(),
+                signal: controller.signal,
             });
 
             if (response.status === 401) throw new Error("401 Unauthorized. Please login again.");
-            if (!response.ok) throw new Error("Cloud Error");
+            if (!response.ok) throw new Error(`AC data request failed (${response.status})`);
 
             const result = await response.json();
             const records = normalizeResponse(result);
+            if (dataRequestRef.current.controller !== controller) return;
 
             setApiData(records);
+            dataRequestRef.current.hasLoaded = true;
             setLastUpdated(new Date());
             setError("");
         } catch (err) {
-            console.error("AC API ERROR:", err);
-            setError(err.message || "Unable to fetch AC data.");
+            if (err.name !== "AbortError") {
+                console.error("AC API ERROR:", err);
+                setError(err.message || "Unable to fetch AC data.");
+            }
         } finally {
-            setLoading(false);
+            if (dataRequestRef.current.controller === controller) {
+                dataRequestRef.current.inFlight = false;
+                dataRequestRef.current.controller = null;
+                setLoading(false);
+            }
         }
     }, [filters, timeRange, timeRangeError]);
 
@@ -589,11 +595,16 @@ function Org_Dashboard() {
     // }, [currentUser, filterAccess, filters]);
 
     useEffect(() => {
-        if (!filtersReady) return;
+        if (!filtersReady) return undefined;
         fetchACData();
-        // Live view refreshes every 2 s; a historical window changes slowly.
+        // Live view refreshes every 2 s; historical windows refresh less often.
         const interval = setInterval(fetchACData, isWindowed(timeRange) ? 15000 : 2000);
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            dataRequestRef.current.controller?.abort();
+            dataRequestRef.current.controller = null;
+            dataRequestRef.current.inFlight = false;
+        };
     }, [fetchACData, filtersReady, timeRange]);
 
     const handleFilterChange = useCallback((newFilters) => {
