@@ -694,13 +694,6 @@
   }
 }
 
-
-/*
- * AC creation form responsive improvements.
- * Append this block to AdminCreation.css (the component already imports it).
- * Existing desktop styles and visual theme are left intact.
- */
-
 .admins-panel,
 .admins-form,
 .ac-comparison-section,

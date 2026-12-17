@@ -8,6 +8,33 @@ from jsonschema import ValidationError
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 
+from django.conf import settings
+
+
+class ThreeTPTokenSession(models.Model):
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="three_tp_sessions"
+    )
+
+    token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        db_index=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        db_table = "three_tp_token_sessions"
+
+    def __str__(self):
+        return f"{self.user.email} - 3TP Session"
+
 class ACData(models.Model):
     timestamp = models.DateTimeField()
     ac_id = models.CharField(max_length=50)

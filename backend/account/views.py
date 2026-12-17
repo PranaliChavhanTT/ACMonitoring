@@ -59,6 +59,7 @@ from .models import (
     LocationZone,
     SiteDeviceMapping,
     StateElectricityCost,
+    ThreeTPTokenSession,
     User,
     Organization,
     Customer,
@@ -5510,8 +5511,19 @@ def login_view(request):
         django_login(request, user)
 
         # ---- 4. Cache 3TP token -> local user ----
-        token_hash = hashlib.sha256(three_tp_token.encode("utf-8")).hexdigest()
-        cache.set(f"3tp_auth:{token_hash}", user.id, timeout=None)
+        # token_hash = hashlib.sha256(three_tp_token.encode("utf-8")).hexdigest()
+        # cache.set(f"3tp_auth:{token_hash}", user.id, timeout=None)
+        
+        token_hash = hashlib.sha256(
+            three_tp_token.encode("utf-8")
+        ).hexdigest()
+
+        ThreeTPTokenSession.objects.update_or_create(
+            token_hash=token_hash,
+            defaults={
+                "user": user
+            }
+        )
         Token.objects.filter(user=user).delete()
         Token.objects.create(user=user)
 

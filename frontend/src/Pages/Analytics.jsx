@@ -1595,7 +1595,7 @@ function Analytics() {
                                                 );
                                             })}
                                         </div>
-                                        <button
+                                        {/* <button
                                             type="button"
                                             className="analytics-scan-details-link"
                                             onClick={() => {
@@ -1605,7 +1605,7 @@ function Analytics() {
                                         >
                                             Scan in details
                                             <span aria-hidden="true"> ↗</span>
-                                        </button>
+                                        </button> */}
                                         <ResponsiveContainer width="100%" height={360}>
                                             <LineChart
                                                 data={multiParameterData}
@@ -1908,8 +1908,8 @@ function Analytics() {
                     <span className="analytics-coming-soon">Module coming next</span>
                 </section>
             )}
-                </>
-            )}
+            </>
+        )}
         </main>
     );
 }

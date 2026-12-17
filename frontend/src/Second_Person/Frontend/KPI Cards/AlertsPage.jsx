@@ -314,7 +314,7 @@ function AlertsPage() {
                 <div className="alerts-list-panel">
                     <div className="alerts-list-heading">
                         <div><h2>Alerting AC units</h2><span>{filtered.length} devices shown</span></div>
-                        <span className="alerts-live-indicator"><i /> Live snapshot</span>
+                        {/* <span className="alerts-live-indicator"><i /> Live</span> */}
                     </div>
                     <div className="alerts-controls">
                         <label className="alerts-search">
@@ -367,7 +367,16 @@ function AlertsPage() {
                                     <h2>{selected.device_name || selected._id}</h2>
                                     <p>{selected._id} <span>·</span> {selected._location}</p>
                                 </div>
-                                <span className="alerts-status-pill"><Wifi size={13} /> {String(firstValue(selected, ["connectivity_status", "device_status", "status"], "Unknown")).toUpperCase()}</span>
+                                <span
+                                    className={`alerts-status-pill ${
+                                        String(firstValue(selected, ["connectivity_status", "device_status", "status"], "Unknown")).toLowerCase() === "online"
+                                        ? "online"
+                                        : ""
+                                    }`}
+                                    >
+                                    <Wifi size={13} />
+                                    {String(firstValue(selected, ["connectivity_status", "device_status", "status"], "Unknown")).toUpperCase()}
+                                </span>
                             </div>
 
                             <div className="alerts-reason-section">
