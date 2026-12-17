@@ -1,6 +1,9 @@
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 // // import React, { useCallback, useEffect, useMemo, useState } from "react";
 // // import {
 // //   FiCheckCircle,
@@ -2249,7 +2252,10 @@
 
 
 
+<<<<<<< HEAD
 >>>>>>> f493180 (Loading time reduce, Loader added)
+=======
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 // import React, { useCallback, useEffect, useMemo, useState } from "react";
 // import {
 //   FiCheckCircle,
@@ -3794,9 +3800,13 @@
 //                   Assign to Branch *
 //                   <select
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 //                     className="branch-select"
 >>>>>>> f493180 (Loading time reduce, Loader added)
+=======
+//                     className="branch-select"
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 //                     value={creationBranchId}
 //                     onChange={(event) => setCreationBranchId(event.target.value)}
 //                     disabled={branchesLoading || saving}
@@ -3805,10 +3815,14 @@
 //                     {branches.map((branch) => (
 //                       <option key={branch.id} value={branch.id}>
 <<<<<<< HEAD
+<<<<<<< HEAD
 //                         {[branch.name, branch.location_label, branch.customer_name].filter(Boolean).join(" — ")}
 =======
 //                         {[branch.customer_name, branch.name, branch.location_label].filter(Boolean).join(" — ")}
 >>>>>>> f493180 (Loading time reduce, Loader added)
+=======
+//                         {[branch.customer_name, branch.name, branch.location_label].filter(Boolean).join(" — ")}
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 //                       </option>
 //                     ))}
 //                   </select>
@@ -3979,6 +3993,7 @@
 //                 </label>
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 //                 <label>
 //                   BEE Star Rating
 //                   <select
@@ -3992,6 +4007,8 @@
 //                   </select>
 //                 </label>
 =======
+=======
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 //                 <div className="bee-rating-field" role="group" aria-labelledby="bee-rating-label">
 //                   <span id="bee-rating-label" className="bee-rating-label">BEE Star Rating</span>
 //                   <div className="bee-star-picker" role="radiogroup" aria-label="BEE star rating">
@@ -4021,7 +4038,10 @@
 //                       : "Click a star to select the BEE rating."}
 //                   </small>
 //                 </div>
+<<<<<<< HEAD
 >>>>>>> f493180 (Loading time reduce, Loader added)
+=======
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 
 //                 <label>
 //                   BEE Label Validity Year
@@ -4958,7 +4978,11 @@ function ACCreation() {
     const statusRefresh = window.setInterval(() => {
       if (document.hidden) return;
       fetchDevices({ silent: true });
+<<<<<<< HEAD
     }, 10000);
+=======
+    }, 2000);
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
     const onVisible = () => {
       if (!document.hidden) fetchDevices({ silent: true });
     };

@@ -24,6 +24,7 @@ from django.contrib.auth import (
     logout as django_logout,
 )
 from django.core.cache import cache
+from .api_cache import cached_call
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
@@ -927,6 +928,14 @@ def fetch_3tp_customer_users(request, tpt_customer_id):
         page += 1
     return out
 
+def fetch_3tp_customer_users_cached(request, tpt_customer_id):
+    """Same data as fetch_3tp_customer_users, cached 60 s per user+customer."""
+    return cached_call(
+        "tpt_users", (getattr(request.user, "pk", ""), tpt_customer_id), 60,
+        lambda: fetch_3tp_customer_users(request, tpt_customer_id),
+    )
+
+
 def find_3tp_customer_by_title(request, title):
     title = (title or "").strip().lower()
     for c in fetch_3tp_customers(request):
@@ -1116,7 +1125,7 @@ def keep_users_present_in_3tp(request, qs):
         if cid and cid not in emails_by_cid:
             emails_by_cid[cid] = {
                 (x.get("email") or "").lower()
-                for x in fetch_3tp_customer_users(request, cid)
+                for x in fetch_3tp_customer_users_cached(request, cid)
             }
     keep = []
     for u in users:
@@ -3624,6 +3633,14 @@ def devices(request):
         )
 
 def fetch_3tp_devices(request):
+    """Cached for 30 s per user; cleared when a device/user/customer changes."""
+    return cached_call(
+        "tpt_devices", (getattr(request.user, "pk", ""),), 30,
+        lambda: _fetch_3tp_devices_uncached(request),
+    )
+
+
+def _fetch_3tp_devices_uncached(request):
     devices = []
     page = 0
     total_pages = 1
@@ -3769,17 +3786,26 @@ def get_3tp_devices(request):
     result = []
     seen_local_ids = set()
 
+    # One query per 500 cloud devices instead of one query per device.
+    # order_by("pk") + setdefault keeps the old ".first()" behaviour when two
+    # local rows share a tpt_device_id.
+    _cloud_ids = [i for i in (_id_of(d) for d in cloud_devices) if i]
+    local_by_tpt_id = {}
+    for _start in range(0, len(_cloud_ids), 500):
+        for _dev in (
+            ACDevice.objects
+            .select_related(*_DEVICE_SELECT)
+            .filter(tpt_device_id__in=_cloud_ids[_start:_start + 500])
+            .order_by("pk")
+        ):
+            local_by_tpt_id.setdefault(str(_dev.tpt_device_id), _dev)
+
     for item in cloud_devices:
         device_id = _id_of(item)
         if not device_id:
             continue
 
-        local_device = (
-            ACDevice.objects
-            .select_related(*_DEVICE_SELECT)
-            .filter(tpt_device_id=device_id)
-            .first()
-        )
+        local_device = local_by_tpt_id.get(device_id)
 
         if local_device is not None:
             if visible_ids is not None and local_device.pk not in visible_ids:

@@ -1,8 +1,11 @@
-
 """
-AC Monitoring dummy telemetry publisher.
+AC Monitoring dummy telemetry publisher — SINGLE SCRIPT for all 70 DUMMY-AC devices.
 
-Publishes the SAME 11 telemetry fields as the actual AC device:
+create_devices.py created DUMMY-AC-001 .. DUMMY-AC-070 with MQTT_BASIC credentials
+where clientId = username = password = device name. So we generate the device list
+directly — no devices.json needed.
+
+Publishes the SAME 11 telemetry fields as the real AC device:
     ac_id, indoor_temperature, indoor_humidity, voltage, current,
     power, energy, frequency, power_factor, alarm_status, relay
 
@@ -12,21 +15,20 @@ Units:
     temperature = Celsius
     humidity = percent
 
-Examples:
-    python send_telemetry.py
-    python send_telemetry.py --scenario 1
-    python send_telemetry.py --scenario 6
-    python send_telemetry.py --count 10 --interval 10
-    python send_telemetry.py --duration 10
-    python send_telemetry.py --all-on
+Usage:
+    python send_telemetry_dummy.py                    # all 70 devices, 30s interval, random scenarios
+    python send_telemetry_dummy.py --count 5          # only first 5 devices
+    python send_telemetry_dummy.py --scenario 3       # force every device into scenario 3
+    python send_telemetry_dummy.py --interval 10      # 10s between readings
+    python send_telemetry_dummy.py --duration 5       # auto-stop after 5 minutes
+    python send_telemetry_dummy.py --all-on           # never send relay=0
+    python send_telemetry_dummy.py --switch-every 10  # new scenario every 10 readings
 """
 
 import argparse
 import json
 import logging
-import os
 import random
-import sys
 import threading
 import time
 
@@ -38,8 +40,24 @@ MQTT_PORT = 1883
 MQTT_TOPIC = "v1/devices/me/telemetry"
 RPC_REQUEST_TOPIC = "v1/devices/me/rpc/request/+"
 
-DEVICES_FILE = "devices.json"
-BRANCHES_FILE = "branches.json"
+# ─── Device generation ──────────────────────────────────────────────────
+# Must match create_devices.py: DUMMY-AC-001 .. DUMMY-AC-070
+NUM_DEVICES = 70
+NAME_PREFIX = "DUMMY-AC-"
+
+def build_devices():
+    """MQTT_BASIC credentials: clientId = userName = password = device name."""
+    return [
+        {
+            "ac_id": name,
+            "client_id": name,
+            "username": name,
+            "password": name,
+        }
+        for name in (f"{NAME_PREFIX}{i:03d}" for i in range(1, NUM_DEVICES + 1))
+    ]
+# ────────────────────────────────────────────────────────────────────────
+
 
 SCENARIOS = {
     1: {
@@ -108,7 +126,6 @@ SCENARIOS = {
         "voltage": (241.0, 250.0),
         "current": (3.0, 7.0),
         "pf": (0.70, 0.90),
-        # A reading uses either the low-frequency or high-frequency band.
         "frequency_bands": [(45.0, 48.0), (51.0, 55.0)],
         "power_kw": (0.500, 1.575),
         "energy_kwh_day": (1.0, 5.0),
@@ -138,9 +155,8 @@ def pick_scenario(forced=None, all_on=False):
 
     if all_on:
         available_ids = [
-            scenario_id
-            for scenario_id in available_ids
-            if 0 not in SCENARIOS[scenario_id]["relay_values"]
+            sid for sid in available_ids
+            if 0 not in SCENARIOS[sid]["relay_values"]
         ]
 
     weights = [SCENARIOS[i]["weight"] for i in available_ids]
@@ -148,10 +164,9 @@ def pick_scenario(forced=None, all_on=False):
 
 
 class DeviceSim:
-    def __init__(self, info, branch, forced, interval, switch_every, all_on=False):
+    def __init__(self, info, forced, interval, switch_every, all_on=False):
         self.info = info
         self.ac_id = str(info["ac_id"])
-        self.branch = branch  # retained for compatibility; not sent as telemetry
         self.forced = forced
         self.interval = interval
         self.switch_every = max(1, switch_every)
@@ -183,18 +198,10 @@ class DeviceSim:
         frequency_range = random.choice(scenario["frequency_bands"])
         frequency = random.uniform(*frequency_range)
 
-        # Calculate real power from V * I * PF, converting W to kW.
         calculated_power_kw = voltage * current * power_factor / 1000.0
-
-        # Clamp to the requested scenario's power range, in kW.
         min_power_kw, max_power_kw = scenario["power_kw"]
-        power_kw = max(
-            min_power_kw,
-            min(max_power_kw, calculated_power_kw),
-        )
+        power_kw = max(min_power_kw, min(max_power_kw, calculated_power_kw))
 
-        # Daily consumption target is converted to Wh/day.
-        # Increment the cumulative Wh meter according to elapsed publish time.
         target_kwh_per_day = random.uniform(*scenario["energy_kwh_day"])
         target_wh_per_day = target_kwh_per_day * 1000.0
         self.energy_wh += target_wh_per_day * (self.interval / 86400.0)
@@ -212,9 +219,7 @@ class DeviceSim:
             power_kw = 0.0
             power_factor = 0.0
 
-        # EXACTLY the same 11 keys as the actual device payload.
-        # Do not add scenario, timestamp, branch, or other extra keys here.
-        telemetry = {
+        return {
             "ac_id": self.ac_id,
             "indoor_temperature": round(indoor_temperature, 2),
             "indoor_humidity": round(indoor_humidity, 2),
@@ -228,8 +233,6 @@ class DeviceSim:
             "relay": int(relay),
         }
 
-        return telemetry
-
     def on_connect(self, client, userdata, flags, reason_code, properties):
         if reason_code == 0:
             logging.info("%s connected", self.ac_id)
@@ -242,7 +245,7 @@ class DeviceSim:
         self.connected.clear()
         if not stop_event.is_set():
             logging.warning(
-                "%s disconnected: %s (automatic reconnect enabled)",
+                "%s disconnected: %s (auto-reconnect enabled)",
                 self.ac_id,
                 reason_code,
             )
@@ -255,11 +258,8 @@ class DeviceSim:
             params = payload.get("params")
 
             supported_methods = {
-                "setRelay",
-                "setRelayStatus",
-                "setRelayState",
-                "setPowerState",
-                "setState",
+                "setRelay", "setRelayStatus", "setRelayState",
+                "setPowerState", "setState",
             }
 
             if method not in supported_methods:
@@ -269,7 +269,6 @@ class DeviceSim:
                 }
             else:
                 value = params
-
                 if isinstance(params, dict):
                     value = params.get(
                         "value",
@@ -280,10 +279,10 @@ class DeviceSim:
                     )
 
                 if isinstance(value, str):
-                    normalized = value.strip().lower()
-                    if normalized in ("on", "true", "1"):
+                    n = value.strip().lower()
+                    if n in ("on", "true", "1"):
                         relay = 1
-                    elif normalized in ("off", "false", "0"):
+                    elif n in ("off", "false", "0"):
                         relay = 0
                     else:
                         raise ValueError("Invalid relay value")
@@ -297,8 +296,7 @@ class DeviceSim:
                 self.rpc_relay = relay
                 logging.info(
                     "%s relay command -> %s",
-                    self.ac_id,
-                    "ON" if relay else "OFF",
+                    self.ac_id, "ON" if relay else "OFF",
                 )
                 response = {
                     "success": True,
@@ -311,7 +309,6 @@ class DeviceSim:
                 json.dumps(response),
                 qos=1,
             )
-
         except Exception:
             logging.exception("%s RPC failed", self.ac_id)
 
@@ -332,7 +329,7 @@ class DeviceSim:
         client.reconnect_delay_set(min_delay=1, max_delay=30)
 
         try:
-            # Stagger device startup to avoid all devices publishing together.
+            # Stagger device startup so 70 connections don't hammer the broker at once.
             if stop_event.wait(random.uniform(0, self.interval)):
                 return
 
@@ -347,8 +344,6 @@ class DeviceSim:
                 if self.connected.is_set():
                     telemetry = self.next_telemetry()
 
-                    # Preserve the same ThingsBoard MQTT envelope as the
-                    # original simulator: {"data": "<JSON string>"}.
                     publish_result = client.publish(
                         MQTT_TOPIC,
                         json.dumps({"data": json.dumps(telemetry)}),
@@ -382,43 +377,31 @@ class DeviceSim:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Send dummy AC telemetry in the actual device's 11-field format."
+        description="Send dummy AC telemetry for all DUMMY-AC-001..070 devices."
     )
     parser.add_argument(
-        "--count",
-        type=int,
-        default=0,
-        help="only use the first N devices (default: all devices)",
+        "--count", type=int, default=0,
+        help="only use the first N devices (default: all 70)",
     )
     parser.add_argument(
-        "--interval",
-        type=int,
-        default=30,
+        "--interval", type=int, default=30,
         help="seconds between readings per device (default: 30)",
     )
     parser.add_argument(
-        "--scenario",
-        type=int,
-        choices=SCENARIOS.keys(),
-        default=None,
-        help="force every device into combination 1-6",
+        "--scenario", type=int, choices=SCENARIOS.keys(), default=None,
+        help="force every device into scenario 1-6",
     )
     parser.add_argument(
-        "--duration",
-        type=float,
-        default=0,
+        "--duration", type=float, default=0,
         help="stop after N minutes (default: run until Ctrl+C)",
     )
     parser.add_argument(
-        "--switch-every",
-        type=int,
-        default=20,
-        help="in random mode, select a new combination every N readings",
+        "--switch-every", type=int, default=20,
+        help="in random mode, change scenario every N readings",
     )
     parser.add_argument(
-        "--all-on",
-        action="store_true",
-        help="exclude Combination 6 relay=0 readings",
+        "--all-on", action="store_true",
+        help="exclude scenario 6's relay=0 readings",
     )
 
     args = parser.parse_args()
@@ -430,30 +413,13 @@ def main():
     if args.switch_every < 1:
         parser.error("--switch-every must be at least 1")
 
-    if not os.path.exists(DEVICES_FILE):
-        sys.exit(f"{DEVICES_FILE} not found. Run create_devices.py first.")
-
-    with open(DEVICES_FILE, encoding="utf-8") as file:
-        devices = json.load(file)
-
+    devices = build_devices()
     if args.count:
         devices = devices[:args.count]
-
-    branch_map = {}
-    if os.path.exists(BRANCHES_FILE):
-        with open(BRANCHES_FILE, encoding="utf-8") as file:
-            branch_map = {
-                item["ac_id"]: item["branch"]
-                for item in json.load(file)
-            }
-
-    if not devices:
-        sys.exit("No devices found in devices.json.")
 
     sims = [
         DeviceSim(
             info=device,
-            branch=branch_map.get(device["ac_id"]),
             forced=args.scenario,
             interval=args.interval,
             switch_every=args.switch_every,
@@ -463,11 +429,7 @@ def main():
     ]
 
     threads = [
-        threading.Thread(
-            target=sim.run,
-            name=sim.ac_id,
-            daemon=True,
-        )
+        threading.Thread(target=sim.run, name=sim.ac_id, daemon=True)
         for sim in sims
     ]
 
@@ -483,21 +445,17 @@ def main():
 
     try:
         end_time = time.time() + args.duration * 60 if args.duration else None
-
         while not stop_event.is_set():
             if end_time is not None and time.time() >= end_time:
                 break
             time.sleep(1)
-
     except KeyboardInterrupt:
         logging.info("Ctrl+C received.")
 
     logging.info("Stopping telemetry publishers...")
     stop_event.set()
-
     for thread in threads:
         thread.join(timeout=5)
-
     logging.info("Telemetry simulator stopped.")
 
 

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 
 // import React, {
 //     useCallback,
@@ -847,6 +848,8 @@
 // export default Org_Dashboard;
 
 
+=======
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
 import React, {
     useCallback,
     useEffect,
@@ -876,6 +879,7 @@ import {
 } from "../../Second_Person/Frontend/shared/TimeRangeContext";
 // ⚠️ Adjust this path to match where your Trends component actually lives:
 import Trends from "../../Second_Person/Frontend/Trends";
+import { getInFlightRequests } from "./networkActivity";
 import { useAuth } from "../Layout/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -1199,7 +1203,7 @@ function Org_Dashboard() {
 
     const [apiData, setApiData] = useState([]);
     const [loading, setLoading] = useState(true);
-    const dataRequestRef = useRef({ inFlight: false, controller: null, hasLoaded: false });
+    const dataRequestRef = useRef({ inFlight: false, controller: null, hasLoaded: false, completedAt: 0 });
     const [error, setError] = useState("");
     const [lastUpdated, setLastUpdated] = useState(null);
 
@@ -1443,10 +1447,12 @@ function Org_Dashboard() {
 
             setApiData(records);
             dataRequestRef.current.hasLoaded = true;
+            dataRequestRef.current.completedAt = Date.now();
             setLastUpdated(new Date());
             setError("");
         } catch (err) {
             if (err.name !== "AbortError") {
+                dataRequestRef.current.completedAt = Date.now();
                 console.error("AC API ERROR:", err);
                 setError(err.message || "Unable to fetch AC data.");
             }
@@ -1470,10 +1476,50 @@ function Org_Dashboard() {
     //     });
     // }, [currentUser, filterAccess, filters]);
 
+    // ---- Loading gate -------------------------------------------------
+    // The dashboard is mounted but kept hidden behind a loader until the main
+    // data request has finished AND no other request (widgets, charts) has been
+    // in flight for 400 ms. A 20 s limit makes sure the loader can never stick.
+    const [dashboardReady, setDashboardReady] = useState(false);
+    const [gateToken, setGateToken] = useState(0);
+    const gateStartRef = useRef(0);
+
+    useEffect(() => {
+        if (!filtersReady) return undefined;
+        let finished = false;
+        let idleSince = null;
+        const startedAt = Date.now();
+
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            clearInterval(timer);
+            setDashboardReady(true);
+        };
+
+        const timer = setInterval(() => {
+            const completedAt = dataRequestRef.current.completedAt;
+            const mainDone = completedAt > 0 && completedAt >= gateStartRef.current;
+            if (mainDone && getInFlightRequests() === 0) {
+                if (idleSince === null) idleSince = Date.now();
+                if (Date.now() - idleSince >= 400) finish();
+            } else {
+                idleSince = null;
+            }
+            if (Date.now() - startedAt > 20000) finish();
+        }, 100);
+
+        return () => {
+            finished = true;
+            clearInterval(timer);
+        };
+    }, [filtersReady, gateToken]);
+
     useEffect(() => {
         if (!filtersReady) return undefined;
         fetchACData();
         // Live view refreshes every 2 s; historical windows refresh less often.
+<<<<<<< HEAD
 <<<<<<< HEAD
         const interval = setInterval(fetchACData, isWindowed(timeRange) ? 15000 : 2000);
         return () => {
@@ -1489,6 +1535,18 @@ function Org_Dashboard() {
         return () => {
             document.removeEventListener("visibilitychange", onVisible);
 >>>>>>> f493180 (Loading time reduce, Loader added)
+=======
+        // Nothing is fetched while the browser tab is hidden.
+        const interval = setInterval(() => {
+            if (!document.hidden) fetchACData();
+        }, isWindowed(timeRange) ? 15000 : 2000);
+        const onVisible = () => {
+            if (!document.hidden) fetchACData();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            document.removeEventListener("visibilitychange", onVisible);
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
             clearInterval(interval);
             dataRequestRef.current.controller?.abort();
             dataRequestRef.current.controller = null;
@@ -1553,6 +1611,12 @@ function Org_Dashboard() {
         } catch {
             /* storage unavailable: nothing to persist */
         }
+<<<<<<< HEAD
+=======
+        gateStartRef.current = Date.now();
+        setDashboardReady(false);
+        setGateToken((token) => token + 1);
+>>>>>>> d7d81d7 (Analytics and Trends page changes)
         setFilters(draftFilters);
         handleTimeRangeChange(draftTimeRange);
     }, [draftFilters, draftTimeRange, handleTimeRangeChange, timeRangeDraftError]);
@@ -1759,6 +1823,40 @@ function Org_Dashboard() {
                 </div>
             )}
 
+            <div style={{ position: "relative" }}>
+            {!dashboardReady && (
+                // Same card, same size and same position as the "No Data Available"
+                // message (320 px tall, 8 px below the filters), with the ring in its center.
+                <div
+                    className="organization-loading"
+                    style={{
+                        position: "absolute",
+                        top: "8px",
+                        left: 0,
+                        right: 0,
+                        height: "320px",
+                        minHeight: "320px",
+                        zIndex: 20,
+                        boxSizing: "border-box",
+                        background: "#ffffff",
+                        border: "1px solid #e5e7eb",
+                        borderRadius: "10px",
+                        boxShadow: "0 2px 8px rgba(15, 23, 42, 0.05)",
+                    }}
+                >
+                    <div className="loading-spinner"></div>
+                    <span>Loading dashboard...</span>
+                </div>
+            )}
+            <div
+                style={
+                    dashboardReady
+                        ? undefined
+                        // mounted (so widgets can load) but invisible and clipped, so it
+                        // adds no blank scroll space while the loader is showing
+                        : { visibility: "hidden", height: "330px", overflow: "hidden" }
+                }
+            >
             {loading && apiData.length === 0 ? (
                 <div className="organization-loading">
                     <div className="loading-spinner"></div>
@@ -1798,6 +1896,8 @@ function Org_Dashboard() {
                     />
                 </div>
             )}
+            </div>
+            </div>
         </div>
         </TimeRangeProvider>
     );

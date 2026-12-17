@@ -13,7 +13,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db import connection, transaction
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
@@ -29,7 +29,9 @@ from .models import (
     District,
     Taluka,
     City,
+    ACDevice,
 )
+from . import api_cache
 
 logger = logging.getLogger(__name__)
 
@@ -277,3 +279,30 @@ def customer_geographical_hierarchy_signal(
             "Failed to sync geographical hierarchy for customer %s",
             instance.pk,
         )
+
+
+# ---------------------------------------------------------------------------
+# API cache invalidation (see api_cache.py)
+# Any change to these tables immediately drops the cached 3TP device/user
+# lists and the cached "which devices can this user see" lookups.
+# ---------------------------------------------------------------------------
+def _bump_for(*namespaces):
+    def handler(sender, instance=None, **kwargs):
+        # Logging in only touches last_login; that must not flush the caches.
+        update_fields = kwargs.get("update_fields")
+        if sender is User and update_fields and set(update_fields) <= {"last_login"}:
+            return
+        api_cache.bump(*namespaces)
+    return handler
+
+
+for _model, _spaces in (
+    (ACDevice, ("tpt_devices", "scope")),
+    (User, ("tpt_users", "scope")),
+    (Customer, ("tpt_users", "scope")),
+    (Site, ("scope",)),
+    (Branch, ("scope",)),
+):
+    _h = _bump_for(*_spaces)
+    post_save.connect(_h, sender=_model, weak=False, dispatch_uid=f"apicache_save_{_model.__name__}")
+    post_delete.connect(_h, sender=_model, weak=False, dispatch_uid=f"apicache_del_{_model.__name__}")
