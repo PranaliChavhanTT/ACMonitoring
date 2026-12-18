@@ -51,6 +51,8 @@ from .services.customer_hierarchy import initialize_customer_hierarchy
 from django.core.exceptions import ValidationError as DjangoValidationError
 
 from .models import (
+    ACBrand,
+    ACMasterModel,
     Country,
     CustomerDeviceMapping,
     CustomerSiteMapping,
@@ -80,9 +82,14 @@ from .models import (
     Role,
     DashboardPreference,
     get_branch_zone_id,
+
+    ACBrand,
+    ACMasterModel,
+    ACModelLabelHistory,
 )
 
 from .serializers import (
+    ACBrandSerializer,
     ACDeviceSerializer,
     AdminSerializer,
     CitySerializer,
@@ -103,6 +110,10 @@ from .serializers import (
     BuildingSerializer,
     RoomSerializer,
     SiteSerializer,
+
+    ACBrandSerializer,
+    ACMasterModelSerializer,
+    ACModelLabelHistorySerializer,
 )
 
 from .permissions import (
@@ -10193,18 +10204,9 @@ class StateElectricityCostListView(APIView):
 
     def get(self, request):
         # Get distinct active state names from existing customer hierarchies.
-        state_names = (
-            State.objects
-            .filter(is_active=True)
-            .values_list("name", flat=True)
-            .distinct()
-            .order_by("name")
-        )
+        state_names = State.objects.filter(is_active=True).values_list("name", flat=True).distinct().order_by("name")
 
-        costs = {
-            item.state_name: item
-            for item in StateElectricityCost.objects.all()
-        }
+        costs = {item.state_name: item for item in StateElectricityCost.objects.all()}
 
         data = []
 
@@ -10214,28 +10216,15 @@ class StateElectricityCostListView(APIView):
             data.append({
                 "state_name": state_name,
                 "discom": record.discom if record else "",
-                "cost_100": (
-                    str(record.cost_100)
-                    if record and record.cost_100 is not None else None
-                ),
-                "cost_300": (
-                    str(record.cost_300)
-                    if record and record.cost_300 is not None else None
-                ),
-                "cost_500": (
-                    str(record.cost_500)
-                    if record and record.cost_500 is not None else None
-                ),
+                "cost_100": str(record.cost_100) if record and record.cost_100 is not None else None,
+                "cost_300": str(record.cost_300) if record and record.cost_300 is not None else None,
+                "cost_500": str(record.cost_500) if record and record.cost_500 is not None else None,
                 "tariff_year": record.tariff_year if record else "",
                 "city_ac_cost": record.city_ac_cost if record else "",
                 "configured": record is not None,
             })
 
-        return Response({
-            "status": "success",
-            "count": len(data),
-            "data": data
-        })
+        return Response({"status": "success", "count": len(data), "data": data})
 
 
 class StateElectricityCostUpdateView(APIView):
@@ -10244,43 +10233,20 @@ class StateElectricityCostUpdateView(APIView):
     def patch(self, request, state_name):
         # Only organization super admins can modify global tariff data.
         if request.user.role != Role.ORG_SUPER_ADMIN:
-            return Response(
-                {"message": "You do not have permission to update global costs."},
-                status=status.HTTP_403_FORBIDDEN
-            )
+            return Response({"message": "You do not have permission to update global costs."}, status=status.HTTP_403_FORBIDDEN)
 
         state_name = state_name.strip()
 
         # Validate that the state exists in the existing database.
-        if not State.objects.filter(
-            name__iexact=state_name,
-            is_active=True
-        ).exists():
-            return Response(
-                {"message": "State not found in the existing state database."},
-                status=status.HTTP_404_NOT_FOUND
-            )
+        if not State.objects.filter(name__iexact=state_name, is_active=True).exists():
+            return Response({"message": "State not found in the existing state database."}, status=status.HTTP_404_NOT_FOUND)
 
-        allowed_fields = {
-            "discom",
-            "cost_100",
-            "cost_300",
-            "cost_500",
-            "tariff_year",
-            "city_ac_cost",
-        }
+        allowed_fields = {"discom", "cost_100", "cost_300", "cost_500", "tariff_year", "city_ac_cost"}
 
-        update_data = {
-            key: value
-            for key, value in request.data.items()
-            if key in allowed_fields
-        }
+        update_data = {key: value for key, value in request.data.items() if key in allowed_fields}
 
         if not update_data:
-            return Response(
-                {"message": "No valid fields provided."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"message": "No valid fields provided."}, status=status.HTTP_400_BAD_REQUEST)
 
         for field in ("cost_100", "cost_300", "cost_500"):
             if field in update_data:
@@ -10296,14 +10262,9 @@ class StateElectricityCostUpdateView(APIView):
                         raise InvalidOperation
                     update_data[field] = number
                 except (InvalidOperation, ValueError, TypeError):
-                    return Response(
-                        {"message": f"Invalid value for {field}."},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+                    return Response({"message": f"Invalid value for {field}."}, status=status.HTTP_400_BAD_REQUEST)
 
-        record, created = StateElectricityCost.objects.get_or_create(
-            state_name=state_name
-        )
+        record, created = StateElectricityCost.objects.get_or_create(state_name=state_name)
 
         for field, value in update_data.items():
             setattr(record, field, value)
@@ -10321,5 +10282,100 @@ class StateElectricityCostUpdateView(APIView):
                 "cost_500": str(record.cost_500) if record.cost_500 is not None else None,
                 "tariff_year": record.tariff_year,
                 "city_ac_cost": record.city_ac_cost,
-            }
+            },
         })
+
+
+# ============================================================
+# AC MASTER DATABASE APIs
+# ============================================================
+
+class ACMasterBrandListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = ACBrand.objects.filter(is_active=True).order_by("brand_name")
+
+        search = request.query_params.get("search", "").strip()
+
+        if search:
+            queryset = queryset.filter(brand_name__icontains=search)
+
+        serializer = ACBrandSerializer(queryset, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterModelListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = (
+            ACMasterModel.objects
+            .filter(is_active=True, brand__is_active=True)
+            .select_related("brand")
+            .order_by("brand__brand_name", "model_number")
+        )
+
+        brand_id = request.query_params.get("brand_id")
+        search = request.query_params.get("search", "").strip()
+        ac_type = request.query_params.get("ac_type")
+        launch_year = request.query_params.get("launch_year")
+        inverter = request.query_params.get("inverter")
+
+        if brand_id:
+            if not brand_id.isdigit():
+                return Response({"error": "Invalid brand_id"}, status=status.HTTP_400_BAD_REQUEST)
+            queryset = queryset.filter(brand_id=int(brand_id))
+
+        if search:
+            queryset = queryset.filter(Q(model_number__icontains=search) | Q(model_name__icontains=search) | Q(brand__brand_name__icontains=search))
+
+        if ac_type:
+            queryset = queryset.filter(ac_type__iexact=ac_type)
+
+        if launch_year:
+            if not launch_year.isdigit():
+                return Response({"error": "Invalid launch_year"}, status=status.HTTP_400_BAD_REQUEST)
+            queryset = queryset.filter(launch_year=int(launch_year))
+
+        if inverter in ("true", "false"):
+            queryset = queryset.filter(inverter_technology=(inverter == "true"))
+
+        serializer = ACMasterModelSerializer(queryset, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterModelDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            model = (
+                ACMasterModel.objects
+                .select_related("brand", "technical_specs", "power_specs")
+                .prefetch_related("operating_modes", "label_history", "sources")
+                .get(pk=pk, is_active=True, brand__is_active=True)
+            )
+        except ACMasterModel.DoesNotExist:
+            return Response({"error": "AC model not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = ACMasterModelSerializer(model)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterLabelHistoryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, model_id):
+        if not ACMasterModel.objects.filter(pk=model_id, is_active=True).exists():
+            return Response({"error": "AC model not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        history = ACModelLabelHistory.objects.filter(model_id=model_id).order_by("-label_year")
+
+        serializer = ACModelLabelHistorySerializer(history, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    

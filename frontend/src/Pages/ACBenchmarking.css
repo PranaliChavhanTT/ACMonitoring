@@ -1,0 +1,34 @@
+.acb-wrap{display:flex;flex-direction:column;gap:16px;margin:16px 0}
+.acb-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.acb-eyebrow{display:flex;align-items:center;gap:7px;color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.08em}
+.acb-heading h3{margin:5px 0;font-size:20px;color:#17243a}
+.acb-heading p{margin:0;color:#718096;font-size:13px}
+.acb-refresh{display:inline-flex;align-items:center;gap:8px;border:1px solid #dbe3ed;background:#fff;border-radius:9px;padding:9px 12px;font-weight:650;cursor:pointer}
+.acb-mode-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.acb-mode{display:flex;flex-direction:column;gap:6px;text-align:left;padding:13px;border:1px solid #e1e8f0;background:#fff;border-radius:11px;cursor:pointer;min-height:90px}
+.acb-mode strong{font-size:13px;color:#26364d}.acb-mode span{font-size:11px;line-height:1.45;color:#7b8798}
+.acb-mode.active{border-color:#3980e8;background:#f1f6ff;box-shadow:0 0 0 2px #3980e81a}
+.acb-filters{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:10px;padding:13px;border:1px solid #e3eaf2;border-radius:11px;background:#fff}
+.acb-filters label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#6b7788;font-weight:650}
+.acb-filters select{width:100%;border:1px solid #dce4ed;border-radius:8px;background:#fff;padding:9px 10px;color:#25344a;font-size:12px}
+.acb-privacy-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #cfe3fa;background:#f3f8ff;border-radius:10px;color:#315b87;font-size:12px;line-height:1.5}
+.acb-privacy-note svg{flex:0 0 auto;margin-top:1px}
+.acb-error{display:flex;gap:9px;align-items:center;padding:12px;border:1px solid #fecaca;background:#fff7f7;color:#991b1b;border-radius:9px;font-size:13px}
+.acb-summary-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.acb-summary-row>div{display:flex;flex-direction:column;gap:5px;padding:13px;border:1px solid #e5ebf2;background:#fff;border-radius:10px}
+.acb-summary-row span{font-size:11px;color:#7b8798}.acb-summary-row strong{font-size:18px;color:#18283d}
+.acb-results{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+.acb-chart-card,.acb-table-card{padding:16px;border:1px solid #e3eaf2;background:#fff;border-radius:12px;min-width:0}
+.acb-card-title{display:flex;align-items:center;justify-content:space-between;color:#3779d2}
+.acb-card-title h4,.acb-table-card h4{margin:0;color:#25364c;font-size:14px}
+.acb-card-title p{margin:5px 0 0;color:#8994a3;font-size:11px}
+.acb-bar-row{margin-top:17px}
+.acb-bar-label{display:flex;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:7px}.acb-bar-label strong{color:#33445b}.acb-bar-label span{color:#25364c;font-weight:700}
+.acb-track{height:10px;background:#edf1f6;border-radius:20px;overflow:hidden}.acb-bar{height:100%;background:linear-gradient(90deg,#6ca8f4,#2563eb);border-radius:20px}
+.acb-bar-row small{display:block;margin-top:5px;color:#8a95a4;font-size:10px}
+.acb-table-scroll{overflow:auto;margin-top:12px}.acb-table-card table{width:100%;border-collapse:collapse;font-size:12px}.acb-table-card th,.acb-table-card td{padding:10px 8px;text-align:left;border-bottom:1px solid #edf1f5;white-space:nowrap}.acb-table-card th{color:#758196;font-size:10px;text-transform:uppercase}.acb-table-card td{color:#33445b}
+.acb-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:150px;padding:20px;border:1px dashed #d5deea;border-radius:12px;color:#7c899a;text-align:center;font-size:12px}.acb-empty strong{color:#33445b;font-size:14px}
+.acb-footnote{margin:0;color:#8792a1;font-size:11px;line-height:1.5}
+.acb-spin{animation:acbspin 1s linear infinite}@keyframes acbspin{to{transform:rotate(360deg)}}
+@media(max-width:1050px){.acb-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.acb-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.acb-results{grid-template-columns:1fr}}
+@media(max-width:650px){.acb-heading{flex-direction:column}.acb-mode-grid,.acb-summary-row{grid-template-columns:1fr 1fr}.acb-filters{grid-template-columns:1fr 1fr}}

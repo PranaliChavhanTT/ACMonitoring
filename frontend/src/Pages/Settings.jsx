@@ -28,6 +28,8 @@ import {
 
 import "./Settings.css";
 import StatewiseCostMaster from "./SettingMasters/StatewiseCostMaster";
+import { Database } from "lucide-react";
+import ACMasterDashboard from "./Organization/ACMaster/ACMasterDashboard";
 
 const masterSections = [
   {
@@ -43,6 +45,14 @@ const masterSections = [
     description: "Manage AC manufacturers, brands and company details.",
     icon: Factory,
     color: "#2563eb",
+  },
+  {
+    id: "ac-master",
+    title: "AC Master Database",
+    description:
+      "Manage AC brands, models, technical specifications and power ratings.",
+    icon: Database,
+    color: "#0891b2",
   },
   // {
   //   id: "ac-model",
@@ -83,14 +93,30 @@ function Settings() {
 
   if (selectedMaster) {
     if (selectedMaster.id === "electricity-cost") {
-        return (
-        <StatewiseCostMaster
-            onBack={() => setActiveMaster(null)}
-        />
-        );
-    }
+      return (
+      <StatewiseCostMaster
+          onBack={() => setActiveMaster(null)}
+      />
+    );
+  }
 
+  if (selectedMaster.id === "ac-master") {
     return (
+      <div className="settings-container">
+        <button
+          className="settings-back-btn"
+          onClick={() => setActiveMaster(null)}
+        >
+          <ArrowLeft size={16} />
+          Back to Settings
+        </button>
+
+        <ACMasterDashboard />
+      </div>
+    );
+  }
+
+  return (
         <div className="settings-container">
         {/* Keep your existing placeholder for other masters */}
         </div>

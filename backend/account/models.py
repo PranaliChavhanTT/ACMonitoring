@@ -1166,6 +1166,14 @@ class ACDevice(models.Model):
     # AC product specifications used for anonymous cross-customer benchmarking.
     manufacturer = models.CharField(max_length=120, blank=True, default="")
     model_number = models.CharField(max_length=120, blank=True, default="")
+    master_model = models.ForeignKey(
+        "ACMasterModel",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devices",
+        db_index=True,
+    )
     ac_type = models.CharField(max_length=40, blank=True, default="")
     compressor_technology = models.CharField(max_length=30, blank=True, default="")
     rated_cooling_capacity_w = models.FloatField(null=True, blank=True)
@@ -1535,53 +1543,14 @@ class OrgUnitGeoCoverage(models.Model):
         if self.city and self.taluka_id and self.city.taluka_id != self.taluka_id:
             raise ValidationError({"city": "City must belong to the selected taluka."})
 
-
 class StateElectricityCost(models.Model):
-    state_name = models.CharField(
-        max_length=255,
-        unique=True,
-        db_index=True
-    )
-
-    discom = models.CharField(
-        max_length=500,
-        blank=True,
-        default=""
-    )
-
-    cost_100 = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        null=True,
-        blank=True
-    )
-
-    cost_300 = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        null=True,
-        blank=True
-    )
-
-    cost_500 = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        null=True,
-        blank=True
-    )
-
-    tariff_year = models.CharField(
-        max_length=100,
-        blank=True,
-        default=""
-    )
-
-    city_ac_cost = models.CharField(
-        max_length=255,
-        blank=True,
-        default=""
-    )
-
+    state_name = models.CharField(max_length=255, unique=True, db_index=True)
+    discom = models.CharField(max_length=500, blank=True, default="")
+    cost_100 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    cost_300 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    cost_500 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    tariff_year = models.CharField(max_length=100, blank=True, default="")
+    city_ac_cost = models.CharField(max_length=255, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -1590,3 +1559,166 @@ class StateElectricityCost(models.Model):
 
     def __str__(self):
         return self.state_name
+
+# ============================================================
+# AC MASTER DATABASE
+# Centralized manufacturer and model specifications
+# ============================================================
+
+class ACBrand(models.Model):
+    brand_name = models.CharField(max_length=150, unique=True, db_index=True)
+    manufacturer_name = models.CharField(max_length=200, blank=True, default="")
+    country_of_origin = models.CharField(max_length=100, blank=True, default="")
+    official_website = models.URLField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ac_master_brands"
+        ordering = ["brand_name"]
+
+    def __str__(self):
+        return self.brand_name
+
+
+class ACMasterModel(models.Model):
+    class ACType(models.TextChoices):
+        SPLIT = "Split", "Split"
+        WINDOW = "Window", "Window"
+        CASSETTE = "Cassette", "Cassette"
+        TOWER = "Tower", "Tower"
+        PORTABLE = "Portable", "Portable"
+        DUCTABLE = "Ductable", "Ductable"
+        FLOOR_STANDING = "Floor Standing", "Floor Standing"
+
+    brand = models.ForeignKey(ACBrand, on_delete=models.PROTECT, related_name="models")
+    model_number = models.CharField(max_length=150, db_index=True)
+    model_name = models.CharField(max_length=200, blank=True, default="")
+    ac_type = models.CharField(max_length=30, choices=ACType.choices, default=ACType.SPLIT)
+    launch_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    availability_start_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    availability_end_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    inverter_technology = models.BooleanField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    operating_modes = models.ManyToManyField("ACOperatingMode", blank=True, related_name="ac_models")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ac_master_models"
+        ordering = ["brand__brand_name", "model_number"]
+        constraints = [
+            models.UniqueConstraint(fields=["brand", "model_number"], name="unique_ac_brand_model_number"),
+        ]
+        indexes = [
+            models.Index(fields=["model_number", "ac_type"], name="ac_model_type_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.brand.brand_name} - {self.model_number}"
+
+
+class ACOperatingMode(models.Model):
+    mode_name = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        db_table = "ac_operating_modes"
+        ordering = ["mode_name"]
+
+    def __str__(self):
+        return self.mode_name
+
+
+class ACTechnicalSpecification(models.Model):
+    model = models.OneToOneField(ACMasterModel, on_delete=models.CASCADE, related_name="technical_specs")
+    capacity_ton = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    cooling_capacity_w = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    min_cooling_capacity_w = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    max_cooling_capacity_w = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    refrigerant = models.CharField(max_length=50, blank=True, default="")
+    max_ambient_temperature_c = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    operating_current_a = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    compressor_type = models.CharField(max_length=100, blank=True, default="")
+    compressor_technology = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ac_master_technical_specs"
+
+    def __str__(self):
+        return f"Technical specs - {self.model}"
+
+
+class ACPowerSpecification(models.Model):
+    model = models.OneToOneField(ACMasterModel, on_delete=models.CASCADE, related_name="power_specs")
+    rated_input_power_w = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    min_input_power_w = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    max_input_power_w = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    rated_voltage_v = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    min_voltage_v = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    max_voltage_v = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    frequency_hz = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    power_factor = models.DecimalField(max_digits=5, decimal_places=3, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ac_master_power_specs"
+
+    def __str__(self):
+        return f"Power specs - {self.model}"
+
+
+class ACModelLabelHistory(models.Model):
+    model = models.ForeignKey(ACMasterModel, on_delete=models.CASCADE, related_name="label_history")
+    label_year = models.PositiveSmallIntegerField()
+    star_rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    iseer_rating = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)
+    annual_energy_consumption_kwh = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    valid_from = models.DateField(null=True, blank=True)
+    valid_to = models.DateField(null=True, blank=True)
+    bee_registration_number = models.CharField(max_length=100, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ac_master_label_history"
+        ordering = ["-label_year"]
+        indexes = [
+            models.Index(fields=["model", "label_year"], name="ac_label_model_year_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.model} - BEE {self.label_year}"
+
+
+class ACModelSource(models.Model):
+
+    class SourceType(models.TextChoices):
+        BEE = "BEE", "BEE"
+        MANUFACTURER = "MANUFACTURER", "Manufacturer"
+        SMARTPRIX = "SMARTPRIX", "Smartprix"
+        OTHER = "OTHER", "Other"
+
+    class VerificationStatus(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        VERIFIED = "VERIFIED", "Verified"
+        REJECTED = "REJECTED", "Rejected"
+
+    model = models.ForeignKey(ACMasterModel, on_delete=models.CASCADE, related_name="sources")
+    source_type = models.CharField(max_length=30, choices=SourceType.choices, default=SourceType.OTHER)
+    source_url = models.URLField(max_length=1000, blank=True, default="")
+    specification_field = models.CharField(max_length=100, blank=True, default="")
+    source_value = models.TextField(blank=True, default="")
+    verification_status = models.CharField(max_length=20, choices=VerificationStatus.choices, default=VerificationStatus.PENDING)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ac_master_sources"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.model} - {self.source_type}"

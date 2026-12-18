@@ -18,6 +18,10 @@ import Eng_Dashboard from "./Pages/Engineer/Eng_Dashboard";
 const EngCreation = lazy(() => import("./Pages/Organization/EngCreation"));
 const Locations = lazy(() => import("./Pages/Organization/Locations"));
 const ACCreation = lazy(() => import("./Pages/Organization/ACCreation"));
+
+const ACMasterDashboard = lazy(() =>
+  import("./Pages/Organization/ACMaster/ACMasterDashboard")
+);
 const Trends = lazy(() => import("./Second_Person/Frontend/Trends"));
 const HierarchySiteCreation = lazy(() => import("./Pages/Organization/HierarchySiteCreation"));
 
@@ -30,6 +34,7 @@ const Reports = lazy(() => import("./Pages/Reports"));
 // import Settings from "./Pages/Settings";
 const Settings = lazy(() => import("./Pages/Settings"));
 // import { Settings } from "lucide-react";
+
 
 function RootRedirect() {
   const { user } = useAuth();
@@ -123,6 +128,15 @@ export default function App() {
             element={
               <Page>
                 <ACCreation />
+              </Page>
+            }
+          />
+
+          <Route
+            path="/org/ac-master"
+            element={
+              <Page roles={[ROLES.ORG_SUPER_ADMIN]}>
+                <ACMasterDashboard />
               </Page>
             }
           />
