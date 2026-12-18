@@ -190,37 +190,94 @@
 /* =========================================================
    SUBMENU (animated)
    ========================================================= */
-.nav-submenu {
+/* =========================================================
+   SUBMENU
+   ========================================================= */
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Animated submenu container */
+.nav-children {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.28s ease;
 }
 
-.nav-submenu.open {
+.nav-children.open {
   grid-template-rows: 1fr;
 }
 
-.nav-submenu-inner {
+/* Submenu inner content */
+.nav-children-inner {
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 2px;
+
   margin-left: 9px;
   padding-left: 14px;
+
   border-left: 1px solid #e6edf5;
 }
 
-.nav-submenu .nav-item {
+/* Submenu buttons */
+.nav-children .nav-item {
   height: 38px;
+  min-height: 38px;
   font-size: 13px;
+  font-weight: 500;
+  border-radius: 8px;
+}
+
+/* Hover */
+.nav-children .nav-item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Active submenu */
+.nav-children .nav-item.active {
+  background: #e6efff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+/* =========================================================
+   DROPDOWN CHEVRON
+   ========================================================= */
+
+.nav-chevron {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  transition: transform 0.25s ease, color 0.2s ease;
+}
+
+.nav-item:hover .nav-chevron {
+  color: #64748b;
+}
+
+.nav-chevron.open {
+  transform: rotate(180deg);
 }
 
 /* =========================================================
    COLLAPSED STATE
    ========================================================= */
+/* =========================================================
+   COLLAPSED STATE
+   ========================================================= */
+
 .sidebar.collapsed .sidebar-brand h2,
 .sidebar.collapsed .nav-label,
-.sidebar.collapsed .nav-caret {
+.sidebar.collapsed .nav-chevron {
   display: none;
 }
 
@@ -234,7 +291,7 @@
   padding: 0;
 }
 
-.sidebar.collapsed .nav-submenu {
+.sidebar.collapsed .nav-children {
   display: none;
 }
 
@@ -283,54 +340,15 @@
    MOBILE
    ========================================================= */
 @media (max-width: 900px) {
-  .sidebar,
-  .sidebar.collapsed {
-    width: var(--sidebar-w, 260px);
-    transform: translateX(-100%);
-    box-shadow: 0 0 60px rgba(15, 23, 42, 0.28);
-  }
-
-  .sidebar.mobile-open {
-    transform: translateX(0);
-  }
-
-  /* Force full appearance on mobile even when "collapsed" */
-  .sidebar.collapsed .sidebar-brand {
-    justify-content: flex-start;
-    padding: 0 18px;
-  }
-
-  .sidebar.collapsed .sidebar-brand h2 {
-    display: block;
-  }
-
-  .sidebar.collapsed .nav-item {
-    justify-content: flex-start;
-    padding: 0 12px;
-  }
-
-  .sidebar.collapsed .nav-label {
-    display: block;
-  }
-
-  .sidebar.collapsed .nav-caret {
-    display: block;
-  }
-
-  .sidebar.collapsed .nav-submenu {
+  .sidebar.collapsed .nav-children {
     display: grid;
   }
 
-  .sidebar.collapsed .logout-btn {
-    justify-content: flex-start;
-    padding: 0 12px;
+  .sidebar.collapsed .nav-children-inner {
+    display: flex;
   }
 
-  .sidebar.collapsed .logout-btn span {
-    display: inline;
-  }
-
-  .sidebar-close {
-    display: grid;
+  .sidebar.collapsed .nav-chevron {
+    display: flex;
   }
 }

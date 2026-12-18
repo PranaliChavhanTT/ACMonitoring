@@ -367,12 +367,12 @@
    ========================================================= */
 
 .analytics-page .recharts-default-tooltip {
-  padding: 9px 12px !important;
+  padding: 9px 8px !important;
   border: 1px solid #e2e8f0 !important;
   border-radius: 9px !important;
   background: #ffffff !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
-  font-size: 12px !important;
+  font-size: 8px !important;
   line-height: 1.4 !important;
 }
 
@@ -1304,4 +1304,56 @@
   .analytics-full-detail-chart { min-height: 470px; }
   .analytics-detail-parameter-tabs { gap: 6px; }
   .analytics-detail-parameter-tabs button { padding: 7px 9px; }
+}
+
+
+/* ---------- Multi-parameter trend: stacked panels on one shared date axis ---------- */
+.analytics-stack-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 10px 10px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+.analytics-stack-note span { display: inline-flex; align-items: center; gap: 7px; }
+.analytics-stack-sample {
+  display: inline-block;
+  width: 26px;
+  height: 0;
+  border-top: 3px solid #475569;
+}
+.analytics-stack-sample.is-light { border-top-color: #cbd5e1; }
+.analytics-stack-hint { margin-left: auto; color: #94a3b8; font-weight: 500; }
+
+.analytics-stack {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px 6px;
+}
+.analytics-stack-row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid #f1f5f9;
+}
+.analytics-stack-row:last-child { border-bottom: 0; }
+.analytics-stack-label {
+  flex: 0 0 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding-right: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.analytics-stack-label strong { font-weight: 800; }
+.analytics-stack-label span { font-weight: 650; opacity: 0.8; }
+.analytics-stack-chart { flex: 1; min-width: 0; }
+
+@media (max-width: 700px) {
+  .analytics-stack-label { flex-basis: 92px; font-size: 11px; }
+  .analytics-stack-hint { margin-left: 0; flex-basis: 100%; }
 }

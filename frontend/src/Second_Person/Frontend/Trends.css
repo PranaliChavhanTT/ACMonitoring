@@ -568,6 +568,12 @@
   align-items: center;
   gap: 6px;
 }
+
+/* Keep the expand/close control comfortably inset from the KPI card edges. */
+.trends-kpi-card:not(.trends-kpi-expanded) .trends-kpi-tools {
+  padding: 1px 10px 0 0;
+  box-sizing: border-box;
+}
 .trends-kpi-tools .chart-zoom-toolbar {
   transform: scale(0.75);
   transform-origin: right center;
@@ -965,4 +971,31 @@ body:has(.trends-page .ac-dashboard-chart-expanded)::before {
 .trends-control select:focus {
     outline: none;
     box-shadow: none;
+}
+
+/* Visible affordance explaining that each Trends KPI graph can be expanded. */
+.trends-expand-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid #dbe4ef;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.trends-expand-hint:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #2563eb;
+}
+.trends-expand-hint:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
 }

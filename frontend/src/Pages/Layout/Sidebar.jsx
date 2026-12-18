@@ -101,8 +101,10 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
             </button>
 
             {isOpen && (
-              <div className="nav-children">
-                {renderItems(item.children, level + 1)}
+              <div className={`nav-children ${isOpen ? "open" : ""}`}>
+                <div className="nav-children-inner">
+                  {renderItems(item.children, level + 1)}
+                </div>
               </div>
             )}
           </div>
@@ -113,7 +115,8 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
         <button
           key={item.path || item.label}
           type="button"
-          className={`nav-item ${isActive ? "active" : ""}`}
+          // className={`nav-item ${isActive ? "active" : ""}`}
+          className={`nav-item ${isActive ? "active" : ""} ${isOpen ? "open" : ""}`}
           onClick={() => handleNavigate(item.path)}
           title={collapsed ? item.label : undefined}
           style={{ paddingLeft: `${12 + level * 14}px` }}
