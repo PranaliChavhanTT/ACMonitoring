@@ -16,22 +16,22 @@ import { RefreshCw, BarChart3, TrendingUp, MapPin, ChartNoAxesCombined, AlertCir
 
 import FilterDashboard from "./Organization/FilterDashboard";
 import { useAuth } from "./Layout/AuthContext";
-import "../Second_Person/Forntend/Trends.css";
+import "../Second_Person/Frontend/Trends.css";
 import "./Analytics.css";
 
 const API_ROOT = (import.meta.env.VITE_API_BASE_URL ||
     `http://${window.location.hostname}:8000/api`).replace(/\/$/, "");
 
 const PARAMETER_OPTIONS = [
-    { value: "energy", label: "Energy Consumption", unit: "kWh" },
-    { value: "energy_cost", label: "Energy Cost", unit: "₹" },
-    // { value: "power", label: "Active Power", unit: "kW" },
-    // { value: "voltage", label: "Voltage", unit: "V" },
-    // { value: "current", label: "Current", unit: "A" },
-    // { value: "temperature", label: "Temperature", unit: "°C" },
-    // { value: "humidity", label: "Humidity", unit: "%" },
-    // { value: "frequency", label: "Frequency", unit: "Hz" },
-    { value: "power_factor", label: "Power Factor", unit: "" },
+    { value: "energy", label: "Energy Consumption", unit: "kWh", color: "#3182bd" },
+    { value: "energy_cost", label: "Energy Cost", unit: "₹", color: "#16a34a" },
+    { value: "power", label: "Active Power", unit: "kW", color: "#0f989f" },
+    { value: "voltage", label: "Voltage", unit: "V", color: "#7c3aed" },
+    { value: "current", label: "Current", unit: "A", color: "#d97706" },
+    { value: "temperature", label: "Temperature", unit: "°C", color: "#dc2626" },
+    { value: "humidity", label: "Humidity", unit: "%", color: "#0891b2" },
+    { value: "frequency", label: "Frequency", unit: "Hz", color: "#ca8a04" },
+    { value: "power_factor", label: "Power Factor", unit: "", color: "#6366f1" },
 ];
 
 const MONTHS = [
@@ -39,7 +39,7 @@ const MONTHS = [
     "July", "August", "September", "October", "November", "December",
 ];
 
-const MULTI_PARAMETER = false;
+const MAX_COMPARISON_PARAMETERS = PARAMETER_OPTIONS.length;
 
 const PERIOD_OPTIONS = [
     { value: "MONTHLY", label: "Monthly" },
@@ -143,9 +143,11 @@ function Analytics() {
     const [comparePrevious, setComparePrevious] = useState(true);
     const [tariff, setTariff] = useState(" ");
     const [analyticsData, setAnalyticsData] = useState(null);
+    const [multiParameterData, setMultiParameterData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [hasGenerated, setHasGenerated] = useState(false);
+    const [noDataAvailable, setNoDataAvailable] = useState(false);
 
     const [parameters, setParameters] = useState(["energy"]);
 
@@ -160,9 +162,11 @@ function Analytics() {
 
     const toggleParameter = useCallback((value) => {
         setParameters((prev) => {
-            if (!MULTI_PARAMETER) return [value];
-            if (!prev.includes(value)) return [...prev, value];
-            return prev.length > 1 ? prev.filter((v) => v !== value) : prev; // keep at least one
+            if (prev.includes(value)) {
+                return prev.length > 1 ? prev.filter((v) => v !== value) : prev;
+            }
+            if (prev.length >= MAX_COMPARISON_PARAMETERS) return prev;
+            return [...prev, value];
         });
     }, []);
 
@@ -171,55 +175,82 @@ function Analytics() {
     }, []);
 
     const generateComparison = useCallback(async () => {
-        if (parameter === "energy_cost" && !(Number(tariff) > 0)) {
-        setError("Enter a valid electricity tariff (₹ per kWh) to calculate energy cost.");
-        return;
+        if (parameters.includes("energy_cost") && !(Number(tariff) > 0)) {
+            setError("Enter a valid electricity tariff (₹ per kWh) to calculate energy cost.");
+            return;
         }
 
-        const controller = new AbortController();
         setLoading(true);
         setError("");
+        setNoDataAvailable(false);
         setHasGenerated(true);
 
-        const params = new URLSearchParams();
+        const baseParams = new URLSearchParams();
         Object.entries(normalizeFilters(globalFilters)).forEach(([key, value]) => {
-            params.set(key, String(value));
+            baseParams.set(key, String(value));
         });
-        params.set("parameter", parameter);
-        // params.set("parameter", parameter);
-        if (MULTI_PARAMETER) params.set("parameters", parameters.join(","));
-        if (parameters.includes("energy_cost")) params.set("tariff_per_kwh", String(Number(tariff)));
-
-        params.set("granularity", granularity);
-        params.set("year", String(year));
-        if (granularity === "MONTHLY") params.set("month", String(month));
-        params.set("compare_previous", comparePrevious ? "true" : "false");
-        if (parameter === "energy_cost") params.set("tariff_per_kwh", String(Number(tariff)));
+        baseParams.set("granularity", granularity);
+        baseParams.set("year", String(year));
+        if (granularity === "MONTHLY") baseParams.set("month", String(month));
+        baseParams.set("compare_previous", comparePrevious ? "true" : "false");
+        if (parameters.includes("energy_cost")) {
+            baseParams.set("tariff_per_kwh", String(Number(tariff)));
+        }
 
         try {
-        const token = tokenFromStorage();
-        const response = await fetch(`${API_ROOT}/analytics/comparison/?${params.toString()}`, {
-            method: "GET",
-            headers: {
-            Accept: "application/json",
-            ...(token ? { Authorization: token.startsWith("Token ") || token.startsWith("Bearer ") ? token : `Token ${token}` } : {}),
-            },
-            signal: controller.signal,
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result?.message || "Unable to load analytics.");
-        setAnalyticsData(result);
+            const token = tokenFromStorage();
+            const headers = {
+                Accept: "application/json",
+                ...(token ? { Authorization: token.startsWith("Token ") || token.startsWith("Bearer ") ? token : `Token ${token}` } : {}),
+            };
+
+            // The existing backend endpoint accepts one parameter per request.
+            // Fetch each selected metric independently, then align its original
+            // values by the shared time-bucket label for the multi-axis chart.
+            const results = await Promise.all(parameters.map(async (metric) => {
+                const query = new URLSearchParams(baseParams);
+                query.set("parameter", metric);
+                const response = await fetch(`${API_ROOT}/analytics/comparison/?${query.toString()}`, {
+                    method: "GET",
+                    headers,
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result?.message || `Unable to load ${metric} analytics.`);
+                return { metric, result };
+            }));
+
+            const primaryResult = results[0]?.result || null;
+            setAnalyticsData(primaryResult);
+
+            const merged = new Map();
+            results.forEach(({ metric, result }) => {
+                (result?.trend || []).forEach((point) => {
+                    if (!merged.has(point.label)) merged.set(point.label, { label: point.label });
+                    merged.get(point.label)[`metric_${metric}`] = point.current;
+                });
+            });
+            setMultiParameterData(Array.from(merged.values()));
+
+            const unavailable = results
+                .filter(({ result }) => result?.meta?.has_data === false)
+                .map(({ metric }) => PARAMETER_OPTIONS.find((item) => item.value === metric)?.label || metric);
+            if (unavailable.length === parameters.length) {
+                // This also covers hierarchy filters that contain no assigned AC devices.
+                setNoDataAvailable(true);
+                setError("");
+            } else if (unavailable.length) {
+                setError(`No data available for: ${unavailable.join(", ")}. Other selected parameters are shown.`);
+            }
         } catch (requestError) {
-        if (requestError.name !== "AbortError") {
             setError(requestError.message || "Unable to load analytics.");
             setAnalyticsData(null);
-        }
+            setMultiParameterData([]);
+            setNoDataAvailable(false);
         } finally {
-        setLoading(false);
+            setLoading(false);
         }
-    
     }, [globalFilters, parameters, parameter, granularity, year, month, comparePrevious, tariff]);
-   
+
     useEffect(() => {
         if (!hasGenerated) return;
         generateComparison();
@@ -267,11 +298,11 @@ function Analytics() {
                     <section className="analytics-builder">
                         <div className="analytics-section-heading">
                             <h2><BarChart3 size={18} /> Comparison configuration</h2>
-                            <span>Select one metric and a period. The charts below update using this configuration.</span>
+                            <span>Select any number of parameters. Original readings are plotted with an independent Y-axis for each parameter.</span>
                         </div>
                         <div className="analytics-builder-grid">
                             <div className="analytics-field analytics-field-wide">
-                                <span>Parameter{MULTI_PARAMETER ? "s" : ""}</span>
+                                <span>Parameters (select any)</span>
                                 <div className="analytics-chips" role="group" aria-label="Parameters to compare">
                                     {PARAMETER_OPTIONS.map((item) => {
                                         const on = parameters.includes(item.value);
@@ -281,6 +312,7 @@ function Analytics() {
                                                 type="button"
                                                 className={`analytics-chip${on ? " active" : ""}`}
                                                 aria-pressed={on}
+                                                disabled={!on && parameters.length >= MAX_COMPARISON_PARAMETERS}
                                                 onClick={() => toggleParameter(item.value)}
                                             >
                                                 {item.label}
@@ -360,7 +392,7 @@ function Analytics() {
                                     </select>
                                 </label>
                             )}
-                            {parameter === "energy_cost" && (
+                            {parameters.includes("energy_cost") && (
                                 <label className="analytics-field">
                                     <span>Tariff (₹ / kWh)</span>
                                     <input type="number" min="0.01" step="0.01" value={tariff.trim()} onChange={(event) => setTariff(event.target.value)} placeholder="e.g. 7.50" />
@@ -383,7 +415,15 @@ function Analytics() {
                     {error && <div className="analytics-error" role="alert">{error}</div>}
                     {loading && <div className="analytics-loading">Loading comparison data...</div>}
 
-                    {!loading && analyticsData && (
+                    {!loading && noDataAvailable && (
+                        <div className="dashboard-no-data">
+                            <div className="no-data-icon">📊</div>
+                            <h2>No Data Available</h2>
+                            <p>There is no data for the selected filters.</p>
+                        </div>
+                    )}
+
+                    {!loading && !noDataAvailable && analyticsData && (
                         <>
                         <section className="analytics-kpi-grid">
                             <MetricCard label="Selected period" 
@@ -411,6 +451,144 @@ function Analytics() {
                         </section>
 
                         <div className="analytics-chart-grid">
+                            <ChartCard
+                                title="Multi-parameter Trend Comparison"
+                                subtitle="Original telemetry readings with independent Y-axes. No normalization or index calculation."
+                                icon={TrendingUp}
+                            >
+                                {multiParameterData.length ? (
+                                    <>
+                                        <div className="analytics-axis-legend">
+                                            {parameters.map((metric) => {
+                                                const option = PARAMETER_OPTIONS.find((item) => item.value === metric);
+                                                return (
+                                                    <span key={metric}>
+                                                        <i style={{ backgroundColor: option?.color || "#475569" }} />
+                                                        <strong>{option?.label}</strong>
+                                                        {option?.unit ? ` (${option.unit})` : ""}
+                                                    </span>
+                                                );
+                                            })}
+                                        </div>
+                                        <ResponsiveContainer width="100%" height={360}>
+                                            <LineChart
+                                                data={multiParameterData}
+                                                margin={{
+                                                    top: 18,
+                                                    // right: Math.max(55, Math.ceil(parameters.length / 2) * 28 + 18),
+                                                    // left: Math.max(55, Math.ceil(parameters.length / 2) * 28 + 18),
+                                                    right: parameters.length === 3 ? 12 : parameters.length === 2 ? 88 : 28,
+                                                    left: 12,
+                                                bottom: 15,
+                                                }}
+                                            >
+                                                <CartesianGrid
+                                                    strokeDasharray="3 3"
+                                                    vertical={false}
+                                                    stroke="#e2e8f0"
+                                                />
+
+                                                <XAxis
+                                                    dataKey="label"
+                                                    tick={{ fontSize: 11, fill: "#64748b" }}
+                                                    axisLine={{ stroke: "#cbd5e1" }}
+                                                    tickLine={{ stroke: "#cbd5e1" }}
+                                                />
+
+                                                {parameters.map((metric, index) => {
+                                                    const option = PARAMETER_OPTIONS.find((item) => item.value === metric);
+                                                    const axisId = `axis-${metric}`;
+                                                    const isRight = index % 2 === 1;
+                                                    const sideAxisIndex = Math.floor(index / 2);
+
+                                                    return (
+                                                        <YAxis
+                                                            key={axisId}
+                                                            yAxisId={axisId}
+                                                            orientation={isRight ? "right" : "left"}
+                                                            width={55}
+                                                            offset={sideAxisIndex * 58}
+                                                            domain={["auto", "auto"]}
+                                                            tick={{
+                                                                fontSize: 11,
+                                                                fontWeight: 650,
+                                                                fill: option?.color || "#64748b",
+                                                            }}
+                                                            tickMargin={7}
+                                                            axisLine={{
+                                                                stroke: option?.color || "#94a3b8",
+                                                                strokeWidth: 1.5,
+                                                            }}
+                                                            tickLine={{
+                                                                stroke: option?.color || "#94a3b8",
+                                                            }}
+                                                            label={{
+                                                                value: option?.unit || option?.label,
+                                                                angle: isRight ? 90 : -90,
+                                                                position: isRight ? "insideRight" : "insideLeft",
+                                                                offset: 18,
+                                                                style: {
+                                                                    fill: option?.color || "#64748b",
+                                                                    fontSize: 13,
+                                                                    fontWeight: 800,
+                                                                    stroke: "#ffffff",
+                                                                    strokeWidth: 4,
+                                                                    paintOrder: "stroke",
+                                                                },
+                                                            }}
+                                                        />
+                                                    );
+                                                })}
+
+                                                <Tooltip
+                                                    labelFormatter={(label) => `Time: ${label}`}
+                                                    contentStyle={{
+                                                        borderRadius: "10px",
+                                                        border: "1px solid #e2e8f0",
+                                                        boxShadow: "0 4px 14px rgba(15,23,42,0.08)",
+                                                    }}
+                                                    formatter={(value, name) => {
+                                                        const option = PARAMETER_OPTIONS.find((item) => item.label === name);
+                                                        const formattedValue = value == null
+                                                            ? "No reading"
+                                                            : `${Number(value).toLocaleString("en-IN", {
+                                                                maximumFractionDigits: 4,
+                                                            })} ${option?.unit || ""}`.trim();
+
+                                                        return [formattedValue, option?.label || name];
+                                                    }}
+                                                />
+
+                                                <Legend />
+
+                                                {parameters.map((metric) => {
+                                                    const option = PARAMETER_OPTIONS.find((item) => item.value === metric);
+
+                                                    return (
+                                                        <Line
+                                                            key={metric}
+                                                            yAxisId={`axis-${metric}`}
+                                                            type="monotone"
+                                                            dataKey={`metric_${metric}`}
+                                                            name={option?.label || metric}
+                                                            stroke={option?.color || "#3182bd"}
+                                                            strokeWidth={2.5}
+                                                            dot={false}
+                                                            activeDot={{
+                                                                r: 5,
+                                                                strokeWidth: 2,
+                                                                fill: "#ffffff",
+                                                            }}
+                                                            connectNulls={false}
+                                                        />
+                                                    );
+                                                })}
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    </>
+                                ) : <p className="analytics-empty">No trend data available for the selected parameters.</p>}
+                            </ChartCard>
+
                             <ChartCard title="Period Comparison" subtitle="Selected period vs previous period by location" icon={BarChart3}>
                                 {periodComparison.length ? (
                                     <ResponsiveContainer width="100%" height={310}>
@@ -540,13 +718,7 @@ function Analytics() {
                         <div className="analytics-empty-state">
                             <BarChart3 size={34} />
                             <h3>Build your comparison</h3>
-                            <p>Choose a parameter and month or year, then generate charts using the filters above.</p>
-                        </div>
-                    )}
-                    {hasGenerated && !loading && !error && analyticsData && analyticsData.meta?.has_data === false && (
-                        <div className="analytics-empty-state compact">
-                            <h3>No telemetry data found</h3>
-                            <p>Try another date range or broaden the selected location filters.</p>
+                            <p>Choose any telemetry parameters and a month or year, then generate a comparison using original readings and separate Y-axes.</p>
                         </div>
                     )}
                 </>

@@ -133,10 +133,24 @@ function timestampOf(row) {
   return parseTimestamp(row?.timestamp ?? row?.bucket_start ?? row?.ts ?? row?.time ?? row?.datetime ?? row?.date);
 }
 
+// function lastTelemetryTimestampOf(row) {
+//   return parseTimestamp(
+//     row?.last_timestamp ?? row?.device_timestamp ?? row?.telemetry_timestamp ??
+//     row?.timestamp ?? row?.bucket_start
+//   );
+// }
+
 function lastTelemetryTimestampOf(row) {
   return parseTimestamp(
-    row?.last_timestamp ?? row?.device_timestamp ?? row?.telemetry_timestamp ??
-    row?.timestamp ?? row?.bucket_start
+    row?.last_timestamp ??
+    row?.device_timestamp ??
+    row?.telemetry_timestamp ??
+    row?.last_seen ??
+    row?.last_updated ??
+    row?.timestamp ??
+    row?.bucket_start ??
+    row?.ts ??
+    row?.time
   );
 }
 
@@ -540,7 +554,7 @@ function RelayControl({ deviceId, telemetryRelay, deviceOnline, disabled }) {
   );
 }
 
-export default function Trends({
+function Trends({
   embedded = false,
   dashboardFilters = null,
   filters: liveDashboardFilters = null,
@@ -577,16 +591,15 @@ export default function Trends({
       ? `${timeSelection.preset}|${timeSelection.customFrom}|${timeSelection.customTo}`
       : "";
 
+  const selectedTimeRange = useMemo(() => {
+      const now = new Date();
+      const range = resolveTimeRange(timeSelection, now);
 
-    // Resolve the same time range selected in ACDashboard.
-    const selectedTimeRange = useMemo(() => {
-        const now = new Date();
-
-        return resolveTimeRange(timeSelection, now) || {
-            from: now.getTime() - 24 * 60 * 60 * 1000,
-            to: now.getTime()
-        };
-    }, [timeKey]);
+      return range || {
+          from: now.getTime() - 24 * 60 * 60 * 1000,
+          to: now.getTime()
+      };
+  }, [timeKey]);
 
   // Keep existing chart labels compatible.
   const rangeDuration = selectedTimeRange.to - selectedTimeRange.from;
@@ -808,25 +821,64 @@ export default function Trends({
     ? rows.filter((row) => String(row.device_id || row.ac_id || "") === selectedDeviceId)
     : [], [rows, selectedDeviceId]);
 
-  const latestDeviceTelemetryTime = useMemo(() => {
-    if (!selectedRows.length) return null;
-    const timestamps = selectedRows
-      .map((row) => lastTelemetryTimestampOf(row))
-      .filter((timestamp) => timestamp !== null);
-    if (!timestamps.length) return null;
-    return Math.max(...timestamps);
-  }, [selectedRows]);
+  // const latestDeviceTelemetryTime = useMemo(() => {
+  //   if (!selectedRows.length) return null;
+  //   const timestamps = selectedRows
+  //     .map((row) => lastTelemetryTimestampOf(row))
+  //     .filter((timestamp) => timestamp !== null);
+  //   if (!timestamps.length) return null;
+  //   return Math.max(...timestamps);
+  // }, [selectedRows]);
+
+  // Find the selected device in the latest snapshot API response.
+  
+  // const latestSelectedStatusRecord = useMemo(() => {
+  //   if (!selectedDeviceId) return null;
+  //   return latestStatusRows.find((record) => {
+  //     const recordId = String(
+  //       record?.ac_id ?? record?.device_id ?? record?.device_name ?? record?.id ?? ""
+  //     ).trim();
+  //     return recordId === String(selectedDeviceId).trim();
+  //   }) || null;
+  // }, [latestStatusRows, selectedDeviceId]);
+
 
   const latestSelectedStatusRecord = useMemo(() => {
     if (!selectedDeviceId) return null;
+
     return latestStatusRows.find((record) => {
       const recordId = String(
-        record?.ac_id ?? record?.device_id ?? record?.device_name ?? record?.id ?? ""
+        record?.ac_id ??
+        record?.device_id ??
+        record?.device_name ??
+        record?.id ??
+        ""
       ).trim();
+
       return recordId === String(selectedDeviceId).trim();
     }) || null;
   }, [latestStatusRows, selectedDeviceId]);
 
+  // Last Updated should prefer the latest snapshot, not historical chart data.
+  const latestDeviceTelemetryTime = useMemo(() => {
+    const snapshotTimestamp = latestSelectedStatusRecord
+      ? lastTelemetryTimestampOf(latestSelectedStatusRecord)
+      : null;
+
+    if (snapshotTimestamp !== null) {
+      return snapshotTimestamp;
+    }
+
+    // Fallback to historical telemetry if the snapshot has no timestamp.
+    if (!selectedRows.length) return null;
+
+    const timestamps = selectedRows
+      .map((row) => lastTelemetryTimestampOf(row))
+      .filter((timestamp) => timestamp !== null);
+
+    return timestamps.length ? Math.max(...timestamps) : null;
+  }, [latestSelectedStatusRecord, selectedRows]);
+  
   const latestApiOnline = isOnlineFromLatestRecord(latestSelectedStatusRecord, statusClock);
   // Prefer the latest snapshot API (same source as the AC table). Fall back to
   // the chart history timestamp only if the selected device is absent there.
@@ -1201,11 +1253,15 @@ export default function Trends({
           deviceId={selectedDeviceId || filters?.ac_id || ""}
           scope={filters}
           period={period}
+          from={selectedTimeRange.from}
+          to={selectedTimeRange.to}
         />
 
         <CurrentTemperatureChart
           deviceId={selectedDeviceId || filters?.ac_id || ""}
           scope={filters}
+          from={selectedTimeRange.from}
+          to={selectedTimeRange.to}
           period={period}
         />
       </section>
@@ -1221,3 +1277,6 @@ export default function Trends({
     </main>
   );
 }
+
+
+export default Trends;

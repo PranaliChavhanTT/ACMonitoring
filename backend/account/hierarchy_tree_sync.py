@@ -1,3 +1,4 @@
+
 """
 account/hierarchy_tree_sync.py
 
@@ -68,7 +69,7 @@ def _path_objects(branch):
         return None, None, None
     from .models import Zone
     zone = Zone.objects.get(pk=zone_id)
-    levels = (zone.hierarchy_config or customer.zonal_hierarchy_config or {}).get("levels", ["zone", "circle", "branch", "floor"])
+    levels = (customer.zonal_hierarchy_config or {}).get("levels", ["zone", "circle", "branch", "floor"])
     include_circle = "circle" in levels
 
     if branch.zone_id:
@@ -448,11 +449,11 @@ def db_location_tree(hierarchy, customer):
         for z in Zone.objects.filter(
             customer=customer, is_active=True
         ).exclude(code__endswith=legacy_seed_suffix).order_by("name"):
-            zone_levels = (z.hierarchy_config or customer.zonal_hierarchy_config or {}).get("levels", ["zone", "circle", "branch", "floor"])
+            zone_levels = levels
             include_circle = "circle" in zone_levels
             include_region = "region" in zone_levels
             include_division = "division" in zone_levels
-            z_node = {"zone_id": str(z.pk), "zone_name": z.name, "hierarchy_config": z.hierarchy_config or customer.zonal_hierarchy_config or {}}
+            z_node = {"zone_id": str(z.pk), "zone_name": z.name, "zone_type": z.zone_type, "hierarchy_config": z.hierarchy_config or {}}
             if include_circle:
                 z_node["circles"] = []
                 for c in z.circles.filter(is_active=True).order_by("name"):

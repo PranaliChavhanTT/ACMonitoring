@@ -1,6 +1,10 @@
+
 from calendar import monthrange
 from datetime import datetime, timedelta
 from collections import defaultdict
+from statistics import mean, median
+
+from django.db.models import Avg, Count, Q, Sum
 
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
@@ -8,7 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import ACDevice, TelemetryAggregate
-from .access_scope import accessible_devices
+from .access_scope import accessible_devices, device_customer
 from .views import filter_by_location
 
 PARAMETERS = {
@@ -324,4 +328,209 @@ def comparison_analytics(request):
         "period_comparison": period_comparison,
         "trend": trend,
         "location_comparison": location_comparison,
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def ac_benchmark_analytics(request):
+    """
+    Compare one of the caller's ACs with an anonymous cross-customer cohort.
+    Raw peer device/customer identifiers are never returned.
+    """
+    selected_ref = str(request.query_params.get("device_id", "")).strip()
+    visible_devices = accessible_devices(request.user).select_related(
+        "branch__customer", "site__branch__customer"
+    )
+
+    # First call returns only the caller's own selectable devices.
+    if not selected_ref:
+        own_devices = []
+        for device in visible_devices.order_by("device_name"):
+            own_devices.append({
+                "id": device.ac_id,
+                "label": device.device_name or device.ac_id,
+                "capacity_ton": device.capacity_ton,
+                "manufacturer": device.manufacturer or "",
+                "model_number": device.model_number or "",
+                "ac_type": device.ac_type or "",
+                "compressor_technology": device.compressor_technology or "",
+            })
+        return Response({"status": "success", "devices": own_devices})
+
+    selected = visible_devices.filter(ac_id=selected_ref).first()
+    if not selected:
+        return Response({"status": "error", "message": "Selected AC was not found in your accessible devices."}, status=404)
+
+    try:
+        year = int(request.query_params.get("year", timezone.localdate().year))
+        month = int(request.query_params.get("month", timezone.localdate().month))
+        if year < 2000 or year > timezone.localdate().year + 1 or not 1 <= month <= 12:
+            raise ValueError
+    except (TypeError, ValueError):
+        return Response({"status": "error", "message": "Invalid month or year."}, status=400)
+
+    tz = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime(year, month, 1), tz)
+    end = timezone.make_aware(
+        datetime(year + 1, 1, 1) if month == 12 else datetime(year, month + 1, 1), tz
+    )
+
+    selected_customer = device_customer(selected)
+    if not selected_customer:
+        return Response({"status": "success", "meta": {"has_benchmark": False, "reason": "Selected AC is not assigned to a customer."}})
+
+    # Cohort matching: same AC type and compressor technology, capacity within
+    # +/- 0.25 ton. Manufacturer/model are retained as product metadata but are
+    # not used as mandatory filters so the peer group can be sufficiently large.
+    capacity = selected.capacity_ton
+    if not capacity or not selected.ac_type or not selected.compressor_technology:
+        return Response({
+            "status": "success",
+            "meta": {"has_benchmark": False, "reason": "Complete capacity, AC type and compressor technology to find comparable ACs."},
+            "selected": {"device_name": selected.device_name, "capacity_ton": capacity},
+        })
+
+    candidate_devices = ACDevice.objects.select_related(
+        "branch__customer", "site__branch__customer"
+    ).filter(
+        ac_type__iexact=selected.ac_type,
+        compressor_technology__iexact=selected.compressor_technology,
+        capacity_ton__gte=max(0, capacity - 0.25),
+        capacity_ton__lte=capacity + 0.25,
+    ).exclude(pk=selected.pk)
+
+    # Explicitly exclude every device owned by the selected customer's tenant.
+    peer_ids = []
+    peer_customer_by_device = {}
+    for peer in candidate_devices.iterator():
+        # Tighten matching when the selected AC has these rated values.
+        # Tolerances allow normal model/label variation without mixing very
+        # different electrical/cooling classes.
+        if selected.rated_cooling_capacity_w:
+            if not peer.rated_cooling_capacity_w or abs(peer.rated_cooling_capacity_w - selected.rated_cooling_capacity_w) / selected.rated_cooling_capacity_w > 0.10:
+                continue
+        if selected.rated_input_power_w:
+            if not peer.rated_input_power_w or abs(peer.rated_input_power_w - selected.rated_input_power_w) / selected.rated_input_power_w > 0.20:
+                continue
+        owner = device_customer(peer)
+        if owner and owner.pk != selected_customer.pk:
+            peer_ids.append(peer.ac_id)
+            peer_customer_by_device[peer.ac_id] = owner.pk
+
+    selected_ids = [selected.ac_id]
+    all_ids = selected_ids + peer_ids
+    aggregates = TelemetryAggregate.objects.filter(
+        interval_seconds=60,
+        device_id__in=all_ids,
+        bucket_start__gte=start,
+        bucket_start__lt=end,
+    ).values("device_id").annotate(
+        energy_wh=Sum("energy_delta"),
+        average_power=Avg("avg_power"),
+        average_temperature=Avg("avg_temperature"),
+        average_humidity=Avg("avg_humidity"),
+        operating_minutes=Count("id", filter=Q(latest_relay=1)),
+        sample_minutes=Count("id"),
+    )
+    by_device = {}
+    for row in aggregates:
+        samples = int(row["sample_minutes"] or 0)
+        if samples < 30:
+            continue
+        energy_kwh = float(row["energy_wh"] or 0) / 1000.0
+        operating_hours = float(row["operating_minutes"] or 0) / 60.0
+        by_device[row["device_id"]] = {
+            "energy_kwh": energy_kwh,
+            "average_power_kw": float(row["average_power"] or 0) / 1000.0,
+            "operating_hours": operating_hours,
+            "energy_per_operating_hour": energy_kwh / operating_hours if operating_hours > 0 else None,
+            "average_temperature": float(row["average_temperature"]) if row["average_temperature"] is not None else None,
+            "average_humidity": float(row["average_humidity"]) if row["average_humidity"] is not None else None,
+        }
+
+    own = by_device.get(selected.ac_id)
+    peer_rows = [by_device[device_id] for device_id in peer_ids if device_id in by_device]
+    contributing_customer_ids = {
+        peer_customer_by_device[device_id] for device_id in peer_ids if device_id in by_device
+    }
+
+    # Require at least 20 peer devices represented by at least 5 other customers.
+    # This is a conservative product threshold, not a formal anonymity guarantee.
+    if len(peer_rows) < 20 or len(contributing_customer_ids) < 5:
+        return Response({
+            "status": "success",
+            "meta": {
+                "has_benchmark": False,
+                "reason": "Not enough comparable AC data yet. Benchmarking requires at least 20 devices from 5 different customers.",
+                "period": f"{year}-{month:02d}",
+            },
+            "selected": {"device_name": selected.device_name, "capacity_ton": capacity},
+            "own": own,
+        })
+
+    metric_keys = [
+        "energy_kwh", "average_power_kw", "operating_hours",
+        "energy_per_operating_hour", "average_temperature", "average_humidity",
+    ]
+    benchmark = {}
+    for key in metric_keys:
+        values = [row[key] for row in peer_rows if row.get(key) is not None]
+        benchmark[key] = {
+            "average": round(mean(values), 3) if values else None,
+            "median": round(median(values), 3) if values else None,
+        }
+
+    specification_fields = {
+        "rated_cooling_capacity_w": "rated_cooling_capacity_w",
+        "rated_input_power_w": "rated_input_power_w",
+        "iseer_rating": "iseer_rating",
+        "bee_star_rating": "bee_star_rating",
+        "bee_label_year": "bee_label_year",
+        "annual_energy_consumption_kwh": "annual_energy_consumption_kwh",
+    }
+    benchmark_specifications = {}
+    contributing_peer_ids = [device_id for device_id in peer_ids if device_id in by_device]
+    contributing_peers = ACDevice.objects.filter(ac_id__in=contributing_peer_ids)
+    for output_key, model_field in specification_fields.items():
+        values = [
+            float(getattr(peer, model_field))
+            for peer in contributing_peers
+            if getattr(peer, model_field) is not None
+        ]
+        benchmark_specifications[output_key] = {
+            "average": round(mean(values), 2) if values else None,
+            "median": round(median(values), 2) if values else None,
+        }
+
+    return Response({
+        "status": "success",
+        "meta": {
+            "has_benchmark": True,
+            "period": f"{year}-{month:02d}",
+            "peer_group": "Anonymous similar AC units",
+            "peer_count_label": "20+ comparable ACs",
+            "customer_count_label": "5+ customers",
+        },
+        "selected": {
+            "device_name": selected.device_name,
+            "capacity_ton": selected.capacity_ton,
+            "manufacturer": selected.manufacturer or "",
+            "model_number": selected.model_number or "",
+            "ac_type": selected.ac_type or "",
+            "compressor_technology": selected.compressor_technology or "",
+            "rated_cooling_capacity_w": selected.rated_cooling_capacity_w,
+            "rated_input_power_w": selected.rated_input_power_w,
+            "iseer_rating": selected.iseer_rating,
+            "bee_star_rating": selected.bee_star_rating,
+            "bee_label_year": selected.bee_label_year,
+            "annual_energy_consumption_kwh": selected.annual_energy_consumption_kwh,
+        },
+        "own": own,
+        "benchmark": benchmark,
+        "benchmark_specifications": benchmark_specifications,
+        "comparison_metrics": [
+            {"key": key, "own": own.get(key) if own else None, **benchmark[key]}
+            for key in metric_keys
+        ],
     })

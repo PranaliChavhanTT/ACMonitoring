@@ -249,41 +249,150 @@ function ACDashboard({
         }
     );
 
+    // const metrics = useMemo(() => {
+    //     const totalACs = filteredData.length;
+    //     const activeRecords = filteredData.filter(isActive);
+    //     const totalEnergy = filteredData.reduce( (sum, item) => sum + getEnergy(item) / 1000, 0 );
+    //     const activeEnergy = activeRecords.reduce( (sum, item) => sum + getEnergy(item) / 1000, 0 );
+    //     const totalPower = filteredData.reduce( (sum, item) => sum + getPower(item), 0 );
+    //     const temperatures = filteredData
+    //         .map(getTemperature)
+    //         .filter((value) => value !== 0);
+
+    //     const humidities = filteredData
+    //         .map(getHumidity)
+    //         .filter((value) => value !== 0);
+
+    //     const averageTemperature = temperatures.length
+    //         ? temperatures.reduce((sum, value) => sum + value, 0) / temperatures.length
+    //         : 0 ;
+
+    //     const averageHumidity = humidities.length
+    //         ? humidities.reduce((sum, value) => sum + value, 0) / humidities.length
+    //         : 0 ;
+
+    //     const alertCount = filteredData.filter(isAlert).length;
+
+    //     return {
+    //         totalACs,
+    //         activeACs: activeRecords.length,
+    //         totalEnergy,
+    //         activeEnergy,
+    //         totalPower,
+    //         averageTemperature,
+    //         averageHumidity,
+    //         alertCount,
+    //     };
+    // }, [filteredData]);
+
+
     const metrics = useMemo(() => {
         const totalACs = filteredData.length;
+
+        // Current device status comes from latest telemetry.
         const activeRecords = filteredData.filter(isActive);
-        const totalEnergy = filteredData.reduce( (sum, item) => sum + getEnergy(item) / 1000, 0 );
-        const activeEnergy = activeRecords.reduce( (sum, item) => sum + getEnergy(item) / 1000, 0 );
-        const totalPower = filteredData.reduce( (sum, item) => sum + getPower(item), 0 );
-        const temperatures = filteredData
-            .map(getTemperature)
-            .filter((value) => value !== 0);
 
-        const humidities = filteredData
-            .map(getHumidity)
-            .filter((value) => value !== 0);
+        // Live energy fallback: hardware energy counter is in Wh.
+        const liveEnergy = filteredData.reduce(
+            (sum, item) => sum + getEnergy(item) / 1000,
+            0
+        );
 
-        const averageTemperature = temperatures.length
-            ? temperatures.reduce((sum, value) => sum + value, 0) / temperatures.length
-            : 0 ;
+        const liveActiveEnergy = activeRecords.reduce(
+            (sum, item) => sum + getEnergy(item) / 1000,
+            0
+        );
 
-        const averageHumidity = humidities.length
-            ? humidities.reduce((sum, value) => sum + value, 0) / humidities.length
-            : 0 ;
+        // Historical energy: backend already returns energy_delta in kWh.
+        const hasHistoricalEnergy = historicalClimate.length > 0;
+
+        const historicalEnergy = historicalClimate.reduce(
+            (sum, row) => sum + (
+                Number.isFinite(Number(row.energy_delta))
+                    ? Number(row.energy_delta)
+                    : 0
+            ),
+            0
+        );
+
+        const totalEnergy = hasHistoricalEnergy
+            ? historicalEnergy
+            : liveEnergy;
+
+        // Current power is based on the latest telemetry.
+        const totalPower = filteredData.reduce(
+            (sum, item) => sum + getPower(item),
+            0
+        );
+
+        // Historical temperature and humidity.
+        const weightedAverage = (key) => {
+            const validRows = historicalClimate.filter(
+                row =>
+                    row[key] !== null &&
+                    row[key] !== undefined &&
+                    Number.isFinite(Number(row[key]))
+            );
+
+            const totalWeight = validRows.reduce(
+                (sum, row) => sum + Math.max(1, Number(row.sample_count || 1)),
+                0
+            );
+
+            if (!totalWeight) return null;
+
+            return validRows.reduce(
+                (sum, row) =>
+                    sum +
+                    Number(row[key]) *
+                    Math.max(1, Number(row.sample_count || 1)),
+                0
+            ) / totalWeight;
+        };
+
+        const historicalTemperature =
+            weightedAverage("indoor_temperature");
+
+        const historicalHumidity =
+            weightedAverage("indoor_humidity");
+
+        // Fallback to latest readings if history is unavailable.
+        const liveAverage = (items, getter) => {
+            const values = items
+                .map(getter)
+                .filter(value => Number.isFinite(value) && value !== 0);
+
+            return values.length
+                ? values.reduce((sum, value) => sum + value, 0) / values.length
+                : 0;
+        };
+
+        const averageTemperature =
+            historicalTemperature ??
+            liveAverage(filteredData, getTemperature);
+
+        const averageHumidity =
+            historicalHumidity ??
+            liveAverage(filteredData, getHumidity);
 
         const alertCount = filteredData.filter(isAlert).length;
 
         return {
             totalACs,
             activeACs: activeRecords.length,
+
             totalEnergy,
-            activeEnergy,
+            activeEnergy: liveActiveEnergy,
+
             totalPower,
+
             averageTemperature,
             averageHumidity,
+
             alertCount,
         };
-    }, [filteredData]);
+
+    }, [filteredData, historicalClimate]);
 
     const lastUpdatedDisplay = useMemo(() => {
         if (!lastTelemetryAt) return lastTelemetryText;           // fallback
@@ -553,12 +662,37 @@ function ACDashboard({
             }
             const payload = await response.json();
             const rows = Array.isArray(payload?.data) ? payload.data : [];
+            // setHistoricalClimate(rows.map((row) => ({
+            //     timestamp: row.bucket_start,
+            //     indoor_temperature: row.avg_temperature,
+            //     indoor_humidity: row.avg_humidity,
+            //     device_id: row.device_id,
+            // })));
+
             setHistoricalClimate(rows.map((row) => ({
                 timestamp: row.bucket_start,
-                indoor_temperature: row.avg_temperature,
-                indoor_humidity: row.avg_humidity,
                 device_id: row.device_id,
+
+                indoor_temperature:
+                    row.avg_temperature == null
+                        ? null
+                        : Number(row.avg_temperature),
+
+                indoor_humidity:
+                    row.avg_humidity == null
+                        ? null
+                        : Number(row.avg_humidity),
+
+                energy_delta:
+                    row.energy_delta == null
+                        ? 0
+                        : Number(row.energy_delta),
+
+                sample_count: Number(row.sample_count || 1),
+
+                relay: row.latest_relay,
             })));
+
             setClimateHistoryStatus(rows.length ? "loaded" : "empty");
         } catch (error) {
             if (error.name === "AbortError") return;

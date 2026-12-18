@@ -64,6 +64,29 @@ class CustomerSerializer(serializers.ModelSerializer):
         )
         if hierarchy_type == "ZONAL":
             self.validate_zonal_hierarchy_config(config)
+            if self.instance is not None and "zonal_hierarchy_config" in attrs:
+                old_zone_type = (self.instance.zonal_hierarchy_config or {}).get("zone_type")
+                new_zone_type = (config or {}).get("zone_type")
+                if old_zone_type and new_zone_type != old_zone_type:
+                    raise serializers.ValidationError({
+                        "zonal_hierarchy_config": (
+                            f"Zone classification is already fixed as {old_zone_type} and cannot be changed "
+                            "while this customer has an established Zonal hierarchy."
+                        )
+                    })
+                if not old_zone_type and new_zone_type:
+                    existing_types = set(
+                        self.instance.zones.exclude(zone_type__isnull=True)
+                        .exclude(zone_type="")
+                        .values_list("zone_type", flat=True)
+                    )
+                    if existing_types and existing_types != {new_zone_type}:
+                        raise serializers.ValidationError({
+                            "zonal_hierarchy_config": (
+                                "The selected classification does not match all existing Zones. "
+                                "Standardize existing Zones before saving this setting."
+                            )
+                        })
             # if self.instance and "zonal_hierarchy_config" in attrs:
             config_changed = (
                 self.instance is not None
@@ -368,9 +391,17 @@ class ZoneSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         config = attrs.get("hierarchy_config", getattr(self.instance, "hierarchy_config", {})) or {}
+        customer = attrs.get("customer") or getattr(self.instance, "customer", None)
         zone_type = attrs.get("zone_type", getattr(self.instance, "zone_type", None))
         if zone_type and zone_type not in {choice[0] for choice in Zone.ZONE_TYPE_CHOICES}:
             raise serializers.ValidationError({"zone_type": "Select a valid Zone classification."})
+        fixed_type = (customer.zonal_hierarchy_config or {}).get("zone_type") if customer else None
+        if fixed_type and zone_type and zone_type != fixed_type:
+            raise serializers.ValidationError({
+                "zone_type": f"This customer is configured for {fixed_type}. Every Zone must use the same classification."
+            })
+        if fixed_type and not zone_type:
+            attrs["zone_type"] = fixed_type
         if config:
             levels = config.get("levels")
             allowed = ["zone", "circle", "region", "division", "branch"]
@@ -380,6 +411,15 @@ class ZoneSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"hierarchy_config": "Use each supported hierarchy level once."})
             if levels != [level for level in allowed if level in levels]:
                 raise serializers.ValidationError({"hierarchy_config": "Keep levels in Zone → Circle → Region → Division → Branch order."})
+            customer_levels = (customer.zonal_hierarchy_config or {}).get("levels") if customer else None
+            if customer_levels:
+                branch_index = customer_levels.index("branch") if "branch" in customer_levels else -1
+                customer_admin_levels = customer_levels[: branch_index + 1] if branch_index >= 0 else customer_levels
+                if levels != customer_admin_levels:
+                    # Keep older clients compatible while ensuring Zones cannot
+                    # define a separate administrative path.
+                    config = {**config, "levels": customer_admin_levels}
+                    attrs["hierarchy_config"] = config
             labels = config.get("labels", {})
             if not isinstance(labels, dict) or any(k not in allowed or not isinstance(v, str) or not v.strip() or len(v.strip()) > 60 for k, v in labels.items()):
                 raise serializers.ValidationError({"hierarchy_config": "Each custom level label must be a non-empty string of at most 60 characters."})
@@ -396,7 +436,7 @@ class CircleSerializer(serializers.ModelSerializer):
     def validate_zone(self, zone):
         if zone.customer.hierarchy_type != "ZONAL":
             raise serializers.ValidationError("Circle is only available for Zonal customers.")
-        levels = (zone.hierarchy_config or zone.customer.zonal_hierarchy_config or {}).get("levels", [])
+        levels = (zone.customer.zonal_hierarchy_config or {}).get("levels", [])
         if "circle" not in levels:
             raise serializers.ValidationError("Circle is not enabled in this customer's hierarchy.")
         return zone
@@ -414,7 +454,7 @@ class RegionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("A Region must belong to exactly one parent: Circle or Zone.")
         customer = circle.zone.customer if circle else zone.customer
         parent_zone = zone if zone else (circle.zone if circle else None)
-        levels = (parent_zone.hierarchy_config if parent_zone and parent_zone.hierarchy_config else customer.zonal_hierarchy_config or {}).get("levels", [])
+        levels = (customer.zonal_hierarchy_config or {}).get("levels", [])
         if zone and "region" not in levels:
             raise serializers.ValidationError({"zone": "Region is not enabled in this customer's hierarchy."})
         if zone and "circle" in levels:
@@ -433,7 +473,7 @@ class DivisionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Region is required for a Division.")
         customer = region.zone.customer if region.zone_id else region.circle.zone.customer
         zone = region.zone if region.zone_id else region.circle.zone
-        levels = (zone.hierarchy_config or customer.zonal_hierarchy_config or {}).get("levels", [])
+        levels = (customer.zonal_hierarchy_config or {}).get("levels", [])
         if customer.hierarchy_type != "ZONAL" or "division" not in levels:
             raise serializers.ValidationError("Division is not enabled in this customer's hierarchy configuration.")
         if "circle" in levels and not region.circle_id:
@@ -587,7 +627,8 @@ class BranchSerializer(serializers.ModelSerializer):
                 if not selected_zone and hasattr(selected_parent, "region"):
                     region = selected_parent.region
                     selected_zone = region.zone if region.zone_id else region.circle.zone
-            zone_config = selected_zone.hierarchy_config if selected_zone and selected_zone.hierarchy_config else customer.zonal_hierarchy_config
+            # Customer configuration is the single source of truth for every Zone.
+            zone_config = customer.zonal_hierarchy_config or {}
             expected = zonal_branch_parent_level(zone_config)
             if expected not in parents or not parents[expected]:
                 raise serializers.ValidationError({str(expected or "parent"): "Select the direct Branch parent required by this customer's hierarchy."})

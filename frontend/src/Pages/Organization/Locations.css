@@ -1152,9 +1152,16 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 0px;
     background: rgba(15, 23, 42, 0.6);
     backdrop-filter: blur(5px);
+    
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    /* justify-content: flex-start; */
+    margin: 0;
+    /* padding: 0; */
 }
 
 .zonal-parent-modal {
@@ -1164,7 +1171,11 @@
     border-radius: 14px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
     overflow: hidden;
+    overflow-y: auto;
+
 }
+
+
 
 .zonal-parent-header {
     display: flex;
@@ -1352,6 +1363,11 @@
     color: #6b7280;
     font-size: 11px;
     line-height: 1.5;
+}
+
+@media (max-width: 650px) {
+    .hierarchy-site-modal .site-form-grid { grid-template-columns: 1fr; }
+    .hierarchy-site-modal .form-group.full-width { grid-column: auto; }
 }
 
 /* Link-style action below hierarchy dropdowns */
@@ -1737,4 +1753,101 @@
     .physical-repeat-row select {
         grid-column: 1 / 3;
     }
+}
+
+/* Zone / Region / Division popup: fit the window and shrink from the bottom,
+   like the normal create form */
+.zonal-parent-overlay {
+    padding: 24px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+}
+
+.zonal-parent-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 92vh;          /* 92dvh also works on newer browsers */
+    overflow: hidden;          /* only the body scrolls */
+}
+
+.zonal-parent-header,
+.zonal-parent-footer {
+    flex: 0 0 auto;            /* title and buttons stay visible */
+    background: #fff;
+}
+
+.zonal-parent-body {
+    flex: 1 1 auto;
+    min-height: 0;             /* required so the flex child can shrink */
+    overflow-y: auto;
+}
+
+@media (max-width: 650px) {
+    .zonal-parent-overlay { padding: 10px; }
+    .zonal-parent-modal { max-height: 95vh; }
+}
+
+.branch-add-options {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+}
+
+.branch-add-option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 18px;
+    text-align: left;
+    color: #344054;
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.branch-add-option:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #175cd3;
+}
+
+.branch-add-option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.branch-add-option > svg {
+    flex-shrink: 0;
+    color: #175cd3;
+}
+
+.branch-add-option span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.branch-add-option strong {
+    font-size: 14px;
+}
+
+.branch-add-option small {
+    color: #667085;
+    font-size: 12px;
+}
+
+.customer-required-message {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #dc2626;
+    text-align: center;
+}
+
+.branch-add-options button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }

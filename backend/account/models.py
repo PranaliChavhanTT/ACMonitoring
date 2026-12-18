@@ -340,10 +340,7 @@ class Zone(models.Model):
         ("CITY", "City-wise"),
     ]
     zone_type = models.CharField(max_length=20, choices=ZONE_TYPE_CHOICES, null=True, blank=True)
-    # Internal level keys use the existing relational models. Display labels are customer-editable.
     hierarchy_config = models.JSONField(default=dict, blank=True)
-    # Optional geographical classification used when branches are directly
-    # organized under this Zone. It is independent of the administrative tree.
     geography_mode = models.CharField(
         max_length=10,
         choices=GEOGRAPHY_MODE_CHOICES,
@@ -433,7 +430,64 @@ class Division(models.Model):
         return self.name
 
 
+# class State(models.Model):
+#     country = models.ForeignKey(
+#         "account.Country",
+#         on_delete=models.PROTECT,
+#         related_name="states",
+#         null=True,
+#         blank=True,
+#     )
+#     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+#     # customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="states")
+#     customer = models.ForeignKey(
+#         Customer,
+#         on_delete=models.SET_NULL,
+#         related_name="legacy_states",
+#         null=True,
+#         blank=True,
+#     )
+#     name = models.CharField(max_length=255)
+#     # code = models.CharField(max_length=50, unique=True)
+#     code = models.CharField(max_length=50)
+
+#     is_active = models.BooleanField(default=True)
+#     created_at = models.DateTimeField(auto_now_add=True)
+
+#     # class Meta:
+#     #     db_table = "states"
+#     #     unique_together = (
+#     #         ("customer", "name"),
+#     #         ("customer", "code"),
+#     #     )
+#     #     ordering = ["name"]
+
+#     class Meta:
+#         db_table = "states"
+#         constraints = [
+#             models.UniqueConstraint(
+#                 fields=["country", "code"],
+#                 name="unique_state_code_per_country",
+#             ),
+#         ]
+
+#     def __str__(self):
+#         return self.name
+
+
 class State(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=50)
+
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
     country = models.ForeignKey(
         "account.Country",
         on_delete=models.PROTECT,
@@ -441,26 +495,23 @@ class State(models.Model):
         null=True,
         blank=True,
     )
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="states")
-    name = models.CharField(max_length=255)
-    # code = models.CharField(max_length=50, unique=True)
-    code = models.CharField(max_length=50)
 
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name="states",
+    )
 
     class Meta:
         db_table = "states"
+        ordering = ["name"]
         unique_together = (
             ("customer", "name"),
             ("customer", "code"),
         )
-        ordering = ["name"]
 
     def __str__(self):
         return self.name
-
 
 class District(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -482,23 +533,6 @@ class District(models.Model):
 
     def __str__(self):
         return self.name
-
-
-# class Taluka(models.Model):
-#     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-#     district = models.ForeignKey(District, on_delete=models.CASCADE, related_name="talukas")
-#     name = models.CharField(max_length=255)
-#     code = models.CharField(max_length=50, unique=True)
-#     is_active = models.BooleanField(default=True)
-#     created_at = models.DateTimeField(auto_now_add=True)
-
-#     class Meta:
-#         db_table = "talukas"
-#         unique_together = ("district", "name")
-#         ordering = ["name"]
-
-#     def __str__(self):
-#         return self.name
 
 class Taluka(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -676,8 +710,9 @@ class Branch(models.Model):
             if not related_zone and self.division_id:
                 region = self.division.region
                 related_zone = region.zone if region.zone_id else region.circle.zone
-            zone_config = related_zone.hierarchy_config if related_zone and related_zone.hierarchy_config else self.customer.zonal_hierarchy_config
-            levels = (zone_config or default_zonal_hierarchy_config()).get("levels", [])
+            # All Zones under one customer share the customer's configured path.
+            zone_config = self.customer.zonal_hierarchy_config or default_zonal_hierarchy_config()
+            levels = zone_config.get("levels", [])
             branch_index = levels.index("branch") if "branch" in levels else -1
             expected = levels[branch_index - 1] if branch_index > 0 else None
             parent_ids = {
@@ -1100,6 +1135,19 @@ class ACDevice(models.Model):
     )
     status = models.CharField(max_length=20, default="OFF")
     capacity_ton = models.FloatField(null=True, blank=True)
+
+    # AC product specifications used for anonymous cross-customer benchmarking.
+    manufacturer = models.CharField(max_length=120, blank=True, default="")
+    model_number = models.CharField(max_length=120, blank=True, default="")
+    ac_type = models.CharField(max_length=40, blank=True, default="")
+    compressor_technology = models.CharField(max_length=30, blank=True, default="")
+    rated_cooling_capacity_w = models.FloatField(null=True, blank=True)
+    rated_input_power_w = models.FloatField(null=True, blank=True)
+    iseer_rating = models.FloatField(null=True, blank=True)
+    bee_star_rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    bee_label_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    annual_energy_consumption_kwh = models.FloatField(null=True, blank=True)
+
     installation_date = models.DateField(null=True, blank=True)
     last_maintenance_date = models.DateField(null=True, blank=True)
     assigned_by = models.ForeignKey(
@@ -1459,3 +1507,59 @@ class OrgUnitGeoCoverage(models.Model):
             raise ValidationError({"taluka": "Taluka must belong to the selected district."})
         if self.city and self.taluka_id and self.city.taluka_id != self.taluka_id:
             raise ValidationError({"city": "City must belong to the selected taluka."})
+
+
+class StateElectricityCost(models.Model):
+    state_name = models.CharField(
+        max_length=255,
+        unique=True,
+        db_index=True
+    )
+
+    discom = models.CharField(
+        max_length=500,
+        blank=True,
+        default=""
+    )
+
+    cost_100 = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    cost_300 = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    cost_500 = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    tariff_year = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
+    city_ac_cost = models.CharField(
+        max_length=255,
+        blank=True,
+        default=""
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "state_electricity_costs"
+        ordering = ["state_name"]
+
+    def __str__(self):
+        return self.state_name

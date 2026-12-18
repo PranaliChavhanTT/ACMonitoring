@@ -1,4 +1,5 @@
 
+from platform import node
 import uuid
 from decimal import Decimal, InvalidOperation
 
@@ -180,7 +181,7 @@ def _validate_location(customer, data):
         zone = _resolve_location(Zone, data.get("zone_id"), customer=customer, is_active=True)
         if not zone:
             raise ValueError("Please select a valid zone for this customer.")
-        levels = (zone.hierarchy_config or customer.zonal_hierarchy_config or {}).get(
+        levels = (customer.zonal_hierarchy_config or {}).get(
             "levels", ["zone", "circle", "branch", "floor"]
         )
 
@@ -606,7 +607,7 @@ def create_hierarchy_branch(request):
         elif hierarchy == "ZONAL":
             location = _validate_location(customer, data)
             selected_zone = location.get("_zone") or location.get("zone")
-            zone_config = selected_zone.hierarchy_config if selected_zone and selected_zone.hierarchy_config else customer.zonal_hierarchy_config
+            zone_config = customer.zonal_hierarchy_config or {}
             parent_level = zonal_branch_parent_level(zone_config)
             parent = location.get(parent_level)
             if not parent:
@@ -775,7 +776,7 @@ def assign_zonal_geography(request):
         # A City-based Zone is already at the geographical endpoint. Its
         # descendants remain organizational only; no District/Taluka/City
         # levels may be introduced below it.
-        if zone.zone_type == "CITY_BASED":
+        if (customer.zonal_hierarchy_config or {}).get("zone_type", zone.zone_type) == "CITY_BASED":
             mapping = {"zone": "CITY", "circle": None, "region": None, "division": None, "branch": None}
         expected_type = mapping.get(level)
         supplied_type = str(data.get("geographical_type") or "").upper()
@@ -895,72 +896,28 @@ def assign_zonal_geography(request):
     except (ValueError, DjangoValidationError, IntegrityError) as exc:
         return _error(str(exc))
 
-
-# ----------------------------------------------------------------------
-# State-based Zones: customer-chosen "next level" geography
-# ----------------------------------------------------------------------
-# A State-based Zone covers one or more States (Zone.hierarchy_config
-# ["coverage_ids"]). For each organisational level below the Zone the customer
-# chooses WHAT that level represents (District, Taluka or City) and then ticks
-# the locations, from the States above, that belong to the node being created.
-#
-#   Zone (States)  ->  Circle (Districts)  ->  Region (Talukas)  ->  Division (Cities)
-#
-# A level may only go deeper than its parent (State -> District/Taluka/City,
-# District -> Taluka/City, Taluka -> City, City is the end) and every level of a
-# Zone uses one type. Stored inside Zone.hierarchy_config, so no schema change.
 _GEO_ORDER = ["STATE", "DISTRICT", "TALUKA", "CITY"]
 _NEXT_LEVELS = ("circle", "region", "division")
 
 
-# def _zone_states(zone, customer):
-#     """DB States a State-based Zone covers. coverage_ids may hold a UUID, a code
-#     or (as written by the master-data picker) a code/name from the location tree."""
-#     if not State.objects.filter(customer=customer).exists():
-#         # Zonal customers are never given geography rows by the customer signal,
-#         # so import the master geography for this customer the first time it is needed.
-#         from .signals import sync_geographical_hierarchy
-#         try:
-#             sync_geographical_hierarchy(customer)
-#         except Exception:
-#             pass
-#     found = {}
-#     for ref in (zone.hierarchy_config or {}).get("coverage_ids") or []:
-#         ref = str(ref).strip()
-#         qs = State.objects.filter(customer=customer)
-#         obj = _resolve_location(State, ref, customer=customer)
-#         if not obj:
-#             obj = qs.filter(name__iexact=ref).first()
-#         if obj:
-#             found[str(obj.pk)] = obj
-#     return list(found.values())
-
-
-
 def _zone_states(zone, customer):
     """
-    Resolve the States assigned to a State-based Zone.
+    Resolve States assigned to a State-based Zone.
 
-    Supports:
-    1. New format:
-       geographical_assignments["zone:<zone_id>"]["state_id"]
-
-    2. Legacy format:
-       hierarchy_config["coverage_ids"]
-
-    Only returns State records belonging to this customer.
+    Only reads customer-specific geographical records.
+    Never imports geographical data during a GET request.
     """
 
     config = zone.hierarchy_config or {}
     assignments = config.get("geographical_assignments") or {}
 
-    zone_assignment = (
-        assignments.get(f"zone:{zone.pk}") or {}
-    )
+    zone_assignment = assignments.get(
+        f"zone:{zone.pk}"
+    ) or {}
 
-    # Collect references from both configuration formats.
     refs = []
 
+    # New assignment format
     for key in ("state_id", "location_id"):
         value = zone_assignment.get(key)
         if value:
@@ -971,10 +928,10 @@ def _zone_states(zone, customer):
         if isinstance(values, list):
             refs.extend(values)
 
-    # Support legacy Zone coverage configuration.
+    # Legacy assignment format
     refs.extend(config.get("coverage_ids") or [])
 
-    # Support location objects saved as {id, name}.
+    # Location objects saved as {id, name}
     for item in zone_assignment.get("locations") or []:
         if isinstance(item, dict):
             if item.get("id"):
@@ -982,47 +939,44 @@ def _zone_states(zone, customer):
             elif item.get("name"):
                 refs.append(item["name"])
 
-    # Remove empty and duplicate references.
+    # Remove empty and duplicate references
     refs = list(dict.fromkeys(
         str(value).strip()
         for value in refs
         if value not in (None, "")
     ))
 
-    # Ensure customer geographical master exists.
+    # Read only this customer's active geographical states.
     customer_states = State.objects.filter(
         customer=customer,
-        is_active=True
+        is_active=True,
     )
 
+    # IMPORTANT:
+    # Do not run sync_geographical_hierarchy() from this GET workflow.
+    # Geography must already exist before a State-based Zone uses it.
     if not customer_states.exists():
-        from .signals import sync_geographical_hierarchy
-
-        sync_geographical_hierarchy(customer)
-
-        customer_states = State.objects.filter(
-            customer=customer,
-            is_active=True
-        )
+        return []
 
     found = {}
 
     for ref in refs:
-        # First try customer-specific primary key or code.
+
+        # Resolve by UUID or code
         obj = _resolve_location(
             State,
             ref,
             customer=customer,
-            is_active=True
+            is_active=True,
         )
 
-        # Then try matching code.
+        # Fallback: match code
         if not obj:
             obj = customer_states.filter(
                 code__iexact=ref
             ).first()
 
-        # Finally try matching name.
+        # Fallback: match name
         if not obj:
             obj = customer_states.filter(
                 name__iexact=ref
@@ -1086,7 +1040,7 @@ def assign_zonal_next_level(request):
         zone_ref = _resolve_location(Zone, data.get("zone_id"), customer=customer, is_active=True)
         if not zone_ref:
             return _error("Select a valid Zone belonging to this customer.")
-        if zone_ref.zone_type != "STATE_BASED":
+        if (customer.zonal_hierarchy_config or {}).get("zone_type", zone_ref.zone_type) != "STATE_BASED":
             return _error("Next-level geography is used only by State-based Zones.")
 
         level = str(data.get("level") or "").strip().lower()
@@ -1094,10 +1048,13 @@ def assign_zonal_next_level(request):
             return _error("Only Circle, Region and Division can use a next-level geography.")
 
         with transaction.atomic():
-            # Lock the Zone row: assignments live in one JSON blob.
+            # Lock the customer first because level_geography is now a
+            # customer-wide setting shared by every Zone.
+            customer = Customer.objects.select_for_update().get(pk=customer.pk)
+            # Zone-specific location assignments still live in this JSON blob.
             zone = Zone.objects.select_for_update().get(pk=zone_ref.pk)
             config = dict(zone.hierarchy_config or {})
-            org_levels = [x for x in (config.get("levels") or (customer.zonal_hierarchy_config or {}).get("levels", []))
+            org_levels = [x for x in (customer.zonal_hierarchy_config or {}).get("levels", [])
                           if x in ("zone", "circle", "region", "division", "branch")]
             if level not in org_levels:
                 return _error(f"{level.title()} is not enabled in this Zone's hierarchy.")
@@ -1130,11 +1087,31 @@ def assign_zonal_next_level(request):
             if location_type not in allowed:
                 return _error(f"Choose the next level type: {', '.join(t.title() for t in allowed)}.")
 
-            level_types = dict(config.get("level_geography") or {})
+            customer_config = dict(customer.zonal_hierarchy_config or {})
+            level_types = dict(customer_config.get("level_geography") or {})
+
+            # Backward compatibility: infer a global lock from existing Zone
+            # records when older versions stored level_geography per Zone.
+            if not level_types.get(level):
+                existing_types = set()
+                for existing_zone in Zone.objects.filter(customer=customer).only("hierarchy_config"):
+                    existing_type = (
+                        (existing_zone.hierarchy_config or {}).get("level_geography") or {}
+                    ).get(level)
+                    if existing_type:
+                        existing_types.add(str(existing_type).upper())
+                if len(existing_types) > 1:
+                    return _error(
+                        f"Existing Zones use different {level.title()} geography types. "
+                        "Standardize them before continuing."
+                    )
+                if existing_types:
+                    level_types[level] = next(iter(existing_types))
+
             if level_types.get(level) and level_types[level] != location_type:
                 return _error(
-                    f"{level.title()} in this Zone already uses {level_types[level].title()}. "
-                    "Every node of a level must use the same type."
+                    f"{level.title()} is already configured as {level_types[level].title()} "
+                    "for this customer. Every Zone must use the same type."
                 )
 
             raw_ids = data.get("location_ids")
@@ -1170,11 +1147,19 @@ def assign_zonal_next_level(request):
                 "geographical_type": location_type,
                 "location_type": location_type,
                 "location_ids": list(chosen),
-                "locations": [{"id": pk, "name": name} for pk, name in chosen.items()],
+                "locations": [
+                    {"id": pk, "name": name}
+                    for pk, name in chosen.items()
+                ],
             }
             assignments[f"{level}:{node.pk}"] = record
             level_types[level] = location_type
+            customer_config["level_geography"] = level_types
+            customer.zonal_hierarchy_config = customer_config
+            customer.save(update_fields=["zonal_hierarchy_config", "updated_at"])
+
             config["geographical_assignments"] = assignments
+            # Keep a mirror for older clients; customer config is canonical.
             config["level_geography"] = level_types
             zone.hierarchy_config = config
             zone.save(update_fields=["hierarchy_config"])
@@ -1199,13 +1184,13 @@ def zonal_next_level_options(request):
     try:
         customer = _customer_for_request(request, q.get("customer_id"))
         zone = _resolve_location(Zone, q.get("zone_id"), customer=customer, is_active=True)
-        if not zone or zone.zone_type != "STATE_BASED":
+        if not zone or (customer.zonal_hierarchy_config or {}).get("zone_type", zone.zone_type) != "STATE_BASED":
             return _error("Select a State-based Zone of this customer.")
         level = str(q.get("level") or "").strip().lower()
         if level not in _NEXT_LEVELS:
             return _error("Only Circle, Region and Division can use a next-level geography.")
         config = zone.hierarchy_config or {}
-        org_levels = [x for x in (config.get("levels") or (customer.zonal_hierarchy_config or {}).get("levels", []))
+        org_levels = [x for x in (customer.zonal_hierarchy_config or {}).get("levels", [])
                       if x in ("zone", "circle", "region", "division", "branch")]
         if level not in org_levels:
             return _error(f"{level.title()} is not enabled in this Zone's hierarchy.")
@@ -1215,8 +1200,12 @@ def zonal_next_level_options(request):
         if parent_level == "zone":
             states = _zone_states(zone, customer)
             if not states:
+                cfg = zone.hierarchy_config or {}
                 return _error("The States selected for this Zone were not found in this customer's geography data. "
-                              "Check that the customer's States, Districts and Talukas exist in the database.")
+                              "Check that the customer's States, Districts and Talukas exist in the database. "
+                              f"[debug: customer_states={State.objects.filter(customer=customer).count()}, "
+                              f"zone_assignment={(cfg.get('geographical_assignments') or {}).get('zone:' + str(zone.pk))}, "
+                              f"coverage_ids={cfg.get('coverage_ids')}]")
             parent_ids = {str(s.pk) for s in states}
             parent_type = "STATE"
         else:
@@ -1230,8 +1219,31 @@ def zonal_next_level_options(request):
             return _error(f"The parent {parent_level.title()} has no locations assigned yet.")
 
         allowed = _GEO_ORDER[_GEO_ORDER.index(parent_type) + 1:]
-        locked = (config.get("level_geography") or {}).get(level)
-        if locked in allowed:
+        locked = ((customer.zonal_hierarchy_config or {}).get("level_geography") or {}).get(level)
+
+        # Read legacy per-Zone locks only when no customer-wide lock exists.
+        if not locked:
+            existing_types = set()
+            for existing_zone in Zone.objects.filter(customer=customer).only("hierarchy_config"):
+                existing_type = (
+                    (existing_zone.hierarchy_config or {}).get("level_geography") or {}
+                ).get(level)
+                if existing_type:
+                    existing_types.add(str(existing_type).upper())
+            if len(existing_types) > 1:
+                return _error(
+                    f"Existing Zones use different {level.title()} geography types. "
+                    "Standardize them before continuing."
+                )
+            if existing_types:
+                locked = next(iter(existing_types))
+
+        if locked:
+            if locked not in allowed:
+                return _error(
+                    f"The customer-wide {level.title()} type is {locked.title()}, "
+                    f"but this parent only supports: {', '.join(x.title() for x in allowed)}."
+                )
             allowed = [locked]
         out = {"parent_type": parent_type, "allowed_types": allowed, "locked_type": locked, "options": []}
 
@@ -1257,14 +1269,32 @@ def zonal_next_level_options(request):
                 parent_filter = {"STATE": "taluka__district__state_id__in",
                                  "DISTRICT": "taluka__district_id__in",
                                  "TALUKA": "taluka_id__in"}[parent_type]
-            rows = rows.filter(**{parent_filter: list(parent_ids)}).order_by("name")
+            # Group by parent (State, then District, then Taluka), A-Z at each level,
+            # so all options of the same parent sit together.
+            order_by = {
+                "DISTRICT": ("state__name", "name"),
+                "TALUKA": ("district__state__name", "district__name", "name"),
+                "CITY": ("taluka__district__state__name", "taluka__district__name",
+                         "taluka__name", "name"),
+            }[location_type]
+            rows = rows.filter(**{parent_filter: list(parent_ids)}).order_by(*order_by)
             for obj in rows:
                 if str(obj.pk) in taken:
                     continue
                 chain = _geo_ancestors(obj, location_type)
                 state = State.objects.filter(pk=chain["STATE"]).only("name").first()
+                # Immediate parent in the geography chain, so the UI can show
+                # e.g. "Aluva (Ernakulam)" for a Taluka rather than the State.
+                if location_type == "DISTRICT":
+                    parent_obj, parent_kind = obj.state, "STATE"
+                elif location_type == "TALUKA":
+                    parent_obj, parent_kind = obj.district, "DISTRICT"
+                else:
+                    parent_obj, parent_kind = obj.taluka, "TALUKA"
                 out["options"].append({
                     "id": str(obj.pk), "name": obj.name,
+                    "parent_id": str(parent_obj.pk), "parent_name": parent_obj.name,
+                    "parent_type": parent_kind,
                     "state_id": chain["STATE"], "state_name": state.name if state else "",
                 })
         return Response({"status": "success", "data": out})
@@ -1272,4 +1302,3 @@ def zonal_next_level_options(request):
         return _error(str(exc), status.HTTP_403_FORBIDDEN)
     except (ValueError, DjangoValidationError) as exc:
         return _error(str(exc))
-
