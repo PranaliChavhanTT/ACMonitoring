@@ -86,6 +86,10 @@ from .models import (
     ACBrand,
     ACMasterModel,
     ACModelLabelHistory,
+    ACOperatingMode,
+    ACTechnicalSpecification,
+    ACPowerSpecification,
+    ACModelSource,
 )
 
 from .serializers import (
@@ -7625,9 +7629,30 @@ def dashboard_preference_detail(request, pk):
         status=status.HTTP_200_OK,
     )
 
+def generate_mqtt_credentials():
+    """Generate one unique-format MQTT credential set for a newly created AC."""
+    chars = string.ascii_letters + string.digits
+    return {
+        "client_id": "".join(secrets.choice(chars) for _ in range(12)),
+        "username": "".join(secrets.choice(chars) for _ in range(12)),
+        "password": "".join(secrets.choice(chars) for _ in range(15)),
+    }
+
+
 class DeviceCreateView(generics.CreateAPIView):
     serializer_class = ACDeviceSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        # Credentials are returned once to the creator; the current ACDevice
+        # schema has no MQTT credential columns, so do not imply they are stored
+        # in the local MySQL ACDevice row.
+        response.data = {
+            **dict(response.data),
+            "mqtt_credentials": self.generated_mqtt_credentials,
+        }
+        return response
 
     def perform_create(self, serializer):
 
@@ -7642,6 +7667,8 @@ class DeviceCreateView(generics.CreateAPIView):
         # -----------------------------------------
         # CREATE LOCAL DEVICE FIRST
         # -----------------------------------------
+
+        self.generated_mqtt_credentials = generate_mqtt_credentials()
 
         serializer.save(
             assigned_by=user,
@@ -7671,9 +7698,9 @@ class DeviceCreateView(generics.CreateAPIView):
                 request=self.request,
                 name=device.device_name or device.ac_id,
                 label=device.device_name or device.ac_id,
-                client_id=device.ac_id,
-                username=device.ac_id,
-                password=""
+                client_id=self.generated_mqtt_credentials["client_id"],
+                username=self.generated_mqtt_credentials["username"],
+                password=self.generated_mqtt_credentials["password"]
             )
 
             # -----------------------------------------
@@ -10345,6 +10372,171 @@ class ACMasterModelListView(APIView):
         serializer = ACMasterModelSerializer(queryset, many=True)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterModelCreateView(APIView):
+    """Create or update a brand/model and its specifications in the AC Master DB."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data
+        brand_name = str(data.get("brand_name") or "").strip()
+        model_number = str(data.get("model_number") or "").strip()
+
+        if not brand_name or not model_number:
+            return Response(
+                {"error": "brand_name and model_number are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            with transaction.atomic():
+                brand = ACBrand.objects.filter(
+                    brand_name__iexact=brand_name
+                ).first()
+                if brand is None:
+                    brand = ACBrand.objects.create(
+                        brand_name=brand_name,
+                        manufacturer_name=str(data.get("manufacturer_name") or "").strip(),
+                        country_of_origin=str(data.get("country_of_origin") or "").strip(),
+                        official_website=str(data.get("official_website") or "").strip(),
+                    )
+                else:
+                    for field in ("manufacturer_name", "country_of_origin", "official_website"):
+                        value = str(data.get(field) or "").strip()
+                        if value:
+                            setattr(brand, field, value)
+                    brand.save()
+
+                model = ACMasterModel.objects.filter(
+                    brand=brand,
+                    model_number__iexact=model_number,
+                ).first()
+                created = model is None
+
+                model_values = {
+                    "model_name": str(data.get("model_name") or "").strip(),
+                    "ac_type": str(data.get("ac_type") or "Split").strip() or "Split",
+                }
+                for field in (
+                    "launch_year",
+                    "availability_start_year",
+                    "availability_end_year",
+                ):
+                    value = data.get(field)
+                    model_values[field] = int(value) if value not in (None, "") else None
+
+                inverter = data.get("inverter_technology")
+                if inverter in ("true", "True", True, 1, "1"):
+                    model_values["inverter_technology"] = True
+                elif inverter in ("false", "False", False, 0, "0"):
+                    model_values["inverter_technology"] = False
+
+                if created:
+                    model = ACMasterModel.objects.create(
+                        brand=brand,
+                        model_number=model_number,
+                        **model_values,
+                    )
+                else:
+                    for field, value in model_values.items():
+                        if value is not None or field in ("model_name", "ac_type"):
+                            setattr(model, field, value)
+                    model.save()
+
+                technical = data.get("technical_specs") or {}
+                technical_fields = (
+                    "capacity_ton", "cooling_capacity_w", "min_cooling_capacity_w",
+                    "max_cooling_capacity_w", "refrigerant",
+                    "max_ambient_temperature_c", "operating_current_a",
+                    "compressor_type", "compressor_technology",
+                )
+                technical_values = {
+                    field: technical.get(field)
+                    for field in technical_fields
+                    if technical.get(field) not in (None, "")
+                }
+                if technical_values:
+                    ACTechnicalSpecification.objects.update_or_create(
+                        model=model, defaults=technical_values
+                    )
+
+                power = data.get("power_specs") or {}
+                power_fields = (
+                    "rated_input_power_w", "min_input_power_w", "max_input_power_w",
+                    "rated_voltage_v", "min_voltage_v", "max_voltage_v",
+                    "frequency_hz", "power_factor",
+                )
+                power_values = {
+                    field: power.get(field)
+                    for field in power_fields
+                    if power.get(field) not in (None, "")
+                }
+                if power_values:
+                    ACPowerSpecification.objects.update_or_create(
+                        model=model, defaults=power_values
+                    )
+
+                for mode_name in data.get("operating_modes") or []:
+                    name = str(mode_name).strip()
+                    if name:
+                        mode, _ = ACOperatingMode.objects.get_or_create(
+                            mode_name__iexact=name,
+                            defaults={"mode_name": name},
+                        )
+                        model.operating_modes.add(mode)
+
+                source_url = str(data.get("source_url") or "").strip()
+                if source_url:
+                    source_type = str(data.get("source_type") or "OTHER").upper()
+                    if source_type not in {"BEE", "MANUFACTURER", "SMARTPRIX", "OTHER"}:
+                        source_type = "OTHER"
+                    ACModelSource.objects.get_or_create(
+                        model=model,
+                        source_url=source_url,
+                        specification_field="MODEL_RECORD",
+                        defaults={
+                            "source_type": source_type,
+                            "source_value": "Added through Add Device AC Master form",
+                            "verification_status": "PENDING",
+                            "notes": "Entered from the Add Device form.",
+                        },
+                    )
+
+                label = data.get("label_history") or {}
+                label_year = label.get("label_year")
+                if label_year not in (None, ""):
+                    label_values = {}
+                    for field in (
+                        "star_rating", "iseer_rating",
+                        "annual_energy_consumption_kwh",
+                        "valid_from", "valid_to", "bee_registration_number",
+                    ):
+                        value = label.get(field)
+                        if value not in (None, ""):
+                            label_values[field] = value
+                    ACModelLabelHistory.objects.update_or_create(
+                        model=model,
+                        label_year=int(label_year),
+                        defaults=label_values,
+                    )
+
+                model = (
+                    ACMasterModel.objects
+                    .select_related("brand", "technical_specs", "power_specs")
+                    .prefetch_related("operating_modes", "label_history", "sources")
+                    .get(pk=model.pk)
+                )
+                return Response(
+                    ACMasterModelSerializer(model).data,
+                    status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+                )
+
+        except Exception as exc:
+            return Response(
+                {"error": "Unable to save AC master data.", "details": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
 class ACMasterModelDetailView(APIView):

@@ -1,6 +1,6 @@
-
+/* ACMasterDatabase.css */
 .acm-page {
-  padding: 24px;
+  padding: 0;
   color: #172033;
   min-height: 100%;
   background: #f7f9fc;
@@ -10,7 +10,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
@@ -206,9 +206,46 @@
   font-size: 12px;
 }
 
+/* =========================================================
+   TABLE SCROLL CONTAINER
+   ========================================================= */
+
 .acm-table-wrap {
   width: 100%;
-  overflow-x: auto;
+  max-height: 420px;
+  overflow: auto;
+  position: relative;
+  border: 1px solid #e8edf3;
+  border-radius: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: #aab7c8 #f1f4f8;
+}
+
+/* Sticky table header */
+.acm-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Custom scrollbar - Chrome, Edge, Safari */
+.acm-table-wrap::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.acm-table-wrap::-webkit-scrollbar-track {
+  background: #f1f4f8;
+  border-radius: 8px;
+}
+
+.acm-table-wrap::-webkit-scrollbar-thumb {
+  background: #aab7c8;
+  border-radius: 8px;
+}
+
+.acm-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #8293a9;
 }
 
 .acm-table {
@@ -270,6 +307,19 @@
   font-weight: 700;
   cursor: pointer;
   transition: 0.15s ease;
+}
+
+.acm-import-error {
+  margin: 12px 0 16px;
+  width: 100%;
+}
+
+.acm-import-loader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 180px;
+  padding: 20px;
 }
 
 .acm-btn:disabled {
@@ -762,4 +812,134 @@
   .acm-detail-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* AC Models directory */
+.acm-panel > .acm-table-wrap {
+  max-height: 420px;
+}
+
+/* Bulk Import Preview */
+.acm-preview > .acm-table-wrap {
+  max-height: 350px;
+}
+
+/* =========================================================
+   COMMON SETTINGS PAGE DESIGN
+   ========================================================= */
+
+.acm-page {
+  padding: 0;
+  margin: 0;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+
+/* Main heading */
+.acm-header {
+  margin-bottom: 24px;
+}
+
+.acm-header h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #1e293b;
+}
+
+.acm-header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* Section headings */
+.acm-panel-heading h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.acm-panel-heading p {
+  font-size: 13px;
+}
+
+/* Statistics cards */
+.acm-stats {
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.acm-stat-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+
+/* Main panel */
+.acm-panel {
+  padding: 20px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+}
+
+/* Filters and inputs */
+.acm-search,
+.acm-filters select {
+  height: 40px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.acm-search input {
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.acm-filters {
+  margin-bottom: 18px;
+}
+
+/* Buttons */
+.acm-btn {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Tables */
+.acm-table th {
+  padding: 13px 14px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.acm-table td {
+  padding: 14px;
+  font-size: 13px;
+}
+
+/* Modal and details */
+.acm-modal {
+  border-radius: 12px;
+}
+
+.acm-detail-grid div {
+  border-radius: 9px;
+}
+
+.acm-detail-grid span {
+  font-size: 11px;
+}
+
+.acm-detail-grid strong {
+  font-size: 13px;
 }

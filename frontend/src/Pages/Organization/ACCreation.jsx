@@ -1,5 +1,6 @@
 
 // // // import React, { useCallback, useEffect, useMemo, useState } from "react";
+// // // import PageLoader from "../Layout/PageLoader";
 // // // import {
 // // //   FiCheckCircle,
 // // //   FiCpu,
@@ -13,7 +14,6 @@
 // // // } from "react-icons/fi";
 // // // import { useAuth } from "../Layout/AuthContext";
 // // // import "./AdminCreation.css";
-
 
 // // // const API_BASE = (
 // // //   import.meta.env.VITE_API_BASE_URL ||
@@ -30,6 +30,8 @@
 // // // const CLOUD_CUSTOMERS_URL = `${API_BASE}/cloud/customers/`;
 // // // const BRANCHES_URL = `${API_BASE}/branches/`;
 // // // const SITES_URL = `${API_BASE}/sites/`;
+// // // const AC_MASTER_BRANDS_URL = `${API_BASE}/ac-master/brands/`;
+// // // const AC_MASTER_MODELS_URL = `${API_BASE}/ac-master/models/`;
 
 // // // const deviceDetailUrl = (deviceId, cloudOnly = false) =>
 // // //   cloudOnly
@@ -145,6 +147,7 @@
 // // //   clientid: "",
 // // //   username: "",
 // // //   password: "",
+// // //   master_model: "",
 // // // };
 
 
@@ -194,6 +197,17 @@
 // // //   const [relayLoading, setRelayLoading] = useState({});
 // // //   const [relayErrors, setRelayErrors] = useState({});
 // // //   const [toast, setToast] = useState(null);
+
+// // //   // AC Master Database
+// // //   const [acMasterBrands, setAcMasterBrands] = useState([]);
+// // //   const [acMasterModels, setAcMasterModels] = useState([]);
+// // //   const [acMasterBrandId, setAcMasterBrandId] = useState("");
+// // //   const [acMasterDetail, setAcMasterDetail] = useState(null);
+
+// // //   const [acMasterBrandsLoading, setAcMasterBrandsLoading] = useState(false);
+// // //   const [acMasterModelsLoading, setAcMasterModelsLoading] = useState(false);
+// // //   const [acMasterDetailLoading, setAcMasterDetailLoading] = useState(false);
+// // //   const [acMasterError, setAcMasterError] = useState("");
 
 // // //   const showToast = useCallback((message, type = "success") => {
 // // //     setToast({ message, type });
@@ -406,20 +420,231 @@
 // // //     } finally { setSitesLoading(false); }
 // // //   }, []);
 
-
-
 // // //   useEffect(() => {
 // // //     fetchDevices();
 // // //     fetchCustomers();
 // // //   }, [fetchDevices, fetchCustomers]);
 
+// // //   // Refresh device status independently
 // // //   useEffect(() => {
 // // //     const statusRefresh = window.setInterval(() => {
+// // //       if (document.hidden) return;
 // // //       fetchDevices({ silent: true });
-// // //     }, 2000);
+// // //     }, 10000);
 
-// // //     return () => window.clearInterval(statusRefresh);
+// // //     const onVisible = () => {
+// // //       if (!document.hidden) {
+// // //         fetchDevices({ silent: true });
+// // //       }
+// // //     };
+
+// // //     document.addEventListener("visibilitychange", onVisible);
+
+// // //     return () => {
+// // //       window.clearInterval(statusRefresh);
+// // //       document.removeEventListener("visibilitychange", onVisible);
+// // //     };
 // // //   }, [fetchDevices]);
+
+// // //   // Load AC Master brands
+// // //   useEffect(() => {
+// // //     let cancelled = false;
+
+// // //     const loadBrands = async () => {
+// // //       try {
+// // //         setAcMasterBrandsLoading(true);
+// // //         setAcMasterError("");
+
+// // //         const response = await fetch(AC_MASTER_BRANDS_URL, {
+// // //           headers: authHeaders(),
+// // //           cache: "no-store",
+// // //         });
+
+// // //         const result = await response.json().catch(() => []);
+
+// // //         if (!response.ok) {
+// // //           throw new Error(
+// // //             result?.detail ||
+// // //             result?.message ||
+// // //             `Unable to load AC brands (${response.status})`
+// // //           );
+// // //         }
+
+// // //         if (!cancelled) {
+// // //           setAcMasterBrands(normalizeList(result));
+// // //         }
+// // //       } catch (error) {
+// // //         if (!cancelled) {
+// // //           setAcMasterError(error.message);
+// // //         }
+// // //       } finally {
+// // //         if (!cancelled) {
+// // //           setAcMasterBrandsLoading(false);
+// // //         }
+// // //       }
+// // //     };
+
+// // //     loadBrands();
+
+// // //     return () => {
+// // //       cancelled = true;
+// // //     };
+// // //   }, []);
+
+// // //   // Load models whenever the selected brand changes
+// // //   useEffect(() => {
+// // //     let cancelled = false;
+
+// // //     const loadModels = async () => {
+// // //       if (!acMasterBrandId) {
+// // //         setAcMasterModels([]);
+// // //         return;
+// // //       }
+
+// // //       try {
+// // //         setAcMasterModelsLoading(true);
+// // //         setAcMasterError("");
+
+// // //         const url = new URL(AC_MASTER_MODELS_URL);
+// // //         url.searchParams.set("brand_id", acMasterBrandId);
+
+// // //         const response = await fetch(url.toString(), {
+// // //           headers: authHeaders(),
+// // //           cache: "no-store",
+// // //         });
+
+// // //         const result = await response.json().catch(() => []);
+
+// // //         if (!response.ok) {
+// // //           throw new Error(
+// // //             result?.detail ||
+// // //             result?.message ||
+// // //             `Unable to load AC models (${response.status})`
+// // //           );
+// // //         }
+
+// // //         if (!cancelled) {
+// // //           setAcMasterModels(normalizeList(result));
+// // //         }
+// // //       } catch (error) {
+// // //         if (!cancelled) {
+// // //           setAcMasterError(error.message);
+// // //         }
+// // //       } finally {
+// // //         if (!cancelled) {
+// // //           setAcMasterModelsLoading(false);
+// // //         }
+// // //       }
+// // //     };
+
+// // //     loadModels();
+
+// // //     return () => {
+// // //       cancelled = true;
+// // //     };
+// // //   }, [acMasterBrandId]);
+
+// // //   // Load selected model specifications
+// // //   useEffect(() => {
+// // //     let cancelled = false;
+
+// // //     const loadModelDetails = async () => {
+// // //       if (!form.master_model) {
+// // //         setAcMasterDetail(null);
+// // //         return;
+// // //       }
+
+// // //       try {
+// // //         setAcMasterDetailLoading(true);
+// // //         setAcMasterError("");
+
+// // //         const response = await fetch(
+// // //           `${AC_MASTER_MODELS_URL}${form.master_model}/`,
+// // //           {
+// // //             headers: authHeaders(),
+// // //             cache: "no-store",
+// // //           }
+// // //         );
+
+// // //         const detail = await response.json().catch(() => ({}));
+
+// // //         if (!response.ok) {
+// // //           throw new Error(
+// // //             detail?.error ||
+// // //             detail?.detail ||
+// // //             `Unable to load model specifications (${response.status})`
+// // //           );
+// // //         }
+
+// // //         if (cancelled) return;
+
+// // //         setAcMasterDetail(detail);
+// // //         setAcMasterBrandId(String(detail.brand || ""));
+
+// // //         const technical = detail.technical_specs || {};
+// // //         const power = detail.power_specs || {};
+
+// // //         const labelHistory = [...(detail.label_history || [])].sort(
+// // //           (a, b) => Number(b.label_year || 0) - Number(a.label_year || 0)
+// // //         );
+
+// // //         const latestLabel = labelHistory[0] || {};
+
+// // //         const rawCompressor = String(
+// // //           technical.compressor_technology || ""
+// // //         ).toLowerCase();
+
+// // //         let compressorTechnology = "";
+
+// // //         if (rawCompressor.includes("inverter")) {
+// // //           compressorTechnology = rawCompressor.includes("non")
+// // //             ? "NON_INVERTER"
+// // //             : "INVERTER";
+// // //         } else if (detail.inverter_technology === true) {
+// // //           compressorTechnology = "INVERTER";
+// // //         } else if (detail.inverter_technology === false) {
+// // //           compressorTechnology = "NON_INVERTER";
+// // //         }
+
+// // //         const acType = String(detail.ac_type || "")
+// // //           .toUpperCase()
+// // //           .replace(/\s+/g, "_");
+
+// // //         setForm((previous) => ({
+// // //           ...previous,
+// // //           master_model: String(detail.id),
+// // //           manufacturer: detail.brand_name || "",
+// // //           model_number: detail.model_number || "",
+// // //           ac_type: acType,
+// // //           compressor_technology: compressorTechnology,
+// // //           capacity_ton: technical.capacity_ton ?? previous.capacity_ton,
+// // //           rated_cooling_capacity_w: technical.cooling_capacity_w ?? "",
+// // //           rated_input_power_w: power.rated_input_power_w ?? "",
+// // //           iseer_rating: latestLabel.iseer_rating ?? "",
+// // //           bee_star_rating: latestLabel.star_rating ?? "",
+// // //           bee_label_year: latestLabel.label_year ?? "",
+// // //           annual_energy_consumption_kwh:
+// // //             latestLabel.annual_energy_consumption_kwh ?? "",
+// // //         }));
+// // //       } catch (error) {
+// // //         if (!cancelled) {
+// // //           setAcMasterError(error.message);
+// // //         }
+// // //       } finally {
+// // //         if (!cancelled) {
+// // //           setAcMasterDetailLoading(false);
+// // //         }
+// // //       }
+// // //     };
+
+// // //     loadModelDetails();
+
+// // //     return () => {
+// // //       cancelled = true;
+// // //     };
+// // //   }, [form.master_model]);
+
+
 
 // // //   /* =====================================================
 // // //      CREATE / EDIT DEVICE
@@ -461,6 +686,10 @@
 // // //       clientid: device.clientid || "",
 // // //       username: device.username || "",
 // // //       password: "",
+
+// // //       master_model: device.master_model
+// // //         ? String(device.master_model)
+// // //         : "",
 // // //     });
 // // //     setFormError("");
 // // //     setView("form");
@@ -522,6 +751,10 @@
 // // //         status: form.status,
 // // //         ...(!editingDevice ? { branch_id: creationBranchId } : {}),
 // // //       };
+
+// // //       payload.master_model = form.master_model
+// // //         ? Number(form.master_model)
+// // //         : null;
 
 // // //       if (form.capacity_ton !== "")
 // // //         payload.capacity_ton = capacity;
@@ -1198,11 +1431,13 @@
 // // //           {error && <div className="admins-error">{error}</div>}
 
 // // //           <div className="admins-table-card">
-// // //             {loading ? (
-// // //               <div className="admins-loading">Loading devices...</div>
-// // //             ) : filteredDevices.length === 0 ? (
-// // //               <div className="admins-empty">No AC devices found.</div>
-// // //             ) : (
+// // //              {loading ? (
+// // //                 <PageLoader card text="Loading AC devices…" />
+// // //               ) : filteredDevices.length === 0 ? (
+// // //                 <div className="admins-empty">
+// // //                   No AC devices found.
+// // //                 </div>
+// // //               ) : (
 // // //               <table
 // // //                 className="admins-table"
 // // //                 style={{ tableLayout: "fixed", width: "100%" }}
@@ -1542,6 +1777,7 @@
 // // //                 <label>
 // // //                   Assign to Branch *
 // // //                   <select
+// // //                     className="branch-select"
 // // //                     value={creationBranchId}
 // // //                     onChange={(event) => setCreationBranchId(event.target.value)}
 // // //                     disabled={branchesLoading || saving}
@@ -1549,7 +1785,7 @@
 // // //                     <option value="">{branchesLoading ? "Loading branches..." : "Select a branch"}</option>
 // // //                     {branches.map((branch) => (
 // // //                       <option key={branch.id} value={branch.id}>
-// // //                         {[branch.name, branch.location_label, branch.customer_name].filter(Boolean).join(" — ")}
+// // //                         {[branch.customer_name, branch.name, branch.location_label].filter(Boolean).join(" — ")}
 // // //                       </option>
 // // //                     ))}
 // // //                   </select>
@@ -1623,6 +1859,196 @@
 // // //             </div>
 
 // // //             <details className="ac-comparison-section">
+// // //               {/* AC MASTER DATABASE SELECTION */}
+// // //               <div className="ac-master-picker">
+
+// // //                 <div className="ac-master-picker-header">
+// // //                   <div>
+// // //                     <h3>AC Master Database</h3>
+// // //                     <p>
+// // //                       Select the manufacturer and model to automatically
+// // //                       retrieve AC specifications.
+// // //                     </p>
+// // //                   </div>
+
+// // //                   <span className="ac-master-status">
+// // //                     Master Data
+// // //                   </span>
+// // //                 </div>
+
+// // //                 {acMasterError && (
+// // //                   <div className="ac-master-error">
+// // //                     {acMasterError}
+// // //                   </div>
+// // //                 )}
+
+// // //                 <div className="ac-master-picker-grid">
+
+// // //                   <label>
+// // //                     AC Brand
+
+// // //                     <select
+// // //                       value={acMasterBrandId}
+// // //                       disabled={acMasterBrandsLoading || saving}
+// // //                       onChange={(event) => {
+// // //                         const brandId = event.target.value;
+
+// // //                         setAcMasterBrandId(brandId);
+// // //                         setAcMasterModels([]);
+// // //                         setAcMasterDetail(null);
+
+// // //                         setForm((previous) => ({
+// // //                           ...previous,
+// // //                           master_model: "",
+// // //                           manufacturer: "",
+// // //                           model_number: "",
+// // //                           ac_type: "",
+// // //                           compressor_technology: "",
+// // //                           rated_cooling_capacity_w: "",
+// // //                           rated_input_power_w: "",
+// // //                           iseer_rating: "",
+// // //                           bee_star_rating: "",
+// // //                           bee_label_year: "",
+// // //                           annual_energy_consumption_kwh: "",
+// // //                         }));
+// // //                       }}
+// // //                     >
+// // //                       <option value="">
+// // //                         {acMasterBrandsLoading
+// // //                           ? "Loading brands..."
+// // //                           : "Select AC Brand"}
+// // //                       </option>
+
+// // //                       {acMasterBrands.map((brand) => (
+// // //                         <option key={brand.id} value={brand.id}>
+// // //                           {brand.brand_name}
+// // //                         </option>
+// // //                       ))}
+// // //                     </select>
+// // //                   </label>
+
+// // //                   <label>
+// // //                     AC Model
+
+// // //                     <select
+// // //                       value={form.master_model}
+// // //                       disabled={
+// // //                         !acMasterBrandId ||
+// // //                         acMasterModelsLoading ||
+// // //                         saving
+// // //                       }
+// // //                       onChange={(event) => {
+// // //                         setForm((previous) => ({
+// // //                           ...previous,
+// // //                           master_model: event.target.value,
+// // //                         }));
+// // //                       }}
+// // //                     >
+// // //                       <option value="">
+// // //                         {!acMasterBrandId
+// // //                           ? "Select brand first"
+// // //                           : acMasterModelsLoading
+// // //                           ? "Loading models..."
+// // //                           : "Select AC Model"}
+// // //                       </option>
+
+// // //                       {acMasterModels.map((model) => (
+// // //                         <option key={model.id} value={model.id}>
+// // //                           {model.model_number}
+// // //                           {model.model_name
+// // //                             ? ` — ${model.model_name}`
+// // //                             : ""}
+// // //                         </option>
+// // //                       ))}
+// // //                     </select>
+// // //                   </label>
+
+// // //                 </div>
+
+// // //                 {acMasterDetailLoading && (
+// // //                   <p className="ac-master-loading">
+// // //                     Fetching AC specifications...
+// // //                   </p>
+// // //                 )}
+
+// // //                 {acMasterDetail && !acMasterDetailLoading && (
+// // //                   <div className="ac-master-detail">
+
+// // //                     <h4>
+// // //                       <span>✓</span> Model Specifications Retrieved
+// // //                     </h4>
+
+// // //                     <div className="ac-master-detail-grid">
+
+// // //                       <div>
+// // //                         <small>Brand</small>
+// // //                         <strong>{acMasterDetail.brand_name || "-"}</strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Model Number</small>
+// // //                         <strong>{acMasterDetail.model_number || "-"}</strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>AC Type</small>
+// // //                         <strong>{acMasterDetail.ac_type || "-"}</strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Capacity</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.technical_specs?.capacity_ton ?? "-"} Ton
+// // //                         </strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Cooling Capacity</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.technical_specs?.cooling_capacity_w ?? "-"} W
+// // //                         </strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Refrigerant</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.technical_specs?.refrigerant || "-"}
+// // //                         </strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Rated Input Power</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.power_specs?.rated_input_power_w ?? "-"} W
+// // //                         </strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Rated Voltage</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.power_specs?.rated_voltage_v ?? "-"} V
+// // //                         </strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Operating Current</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.technical_specs?.operating_current_a ?? "-"} A
+// // //                         </strong>
+// // //                       </div>
+
+// // //                       <div>
+// // //                         <small>Compressor</small>
+// // //                         <strong>
+// // //                           {acMasterDetail.technical_specs?.compressor_type || "-"}
+// // //                         </strong>
+// // //                       </div>
+
+// // //                     </div>
+// // //                   </div>
+// // //                 )}
+
+// // //               </div>
 // // //               <summary>
 // // //                 <span>
 // // //                   <strong>AC Comparison Specifications</strong>
@@ -1719,18 +2145,35 @@
 // // //                   />
 // // //                 </label>
 
-// // //                 <label>
-// // //                   BEE Star Rating
-// // //                   <select
-// // //                     value={form.bee_star_rating}
-// // //                     onChange={(event) => setForm((previous) => ({ ...previous, bee_star_rating: event.target.value }))}
-// // //                   >
-// // //                     <option value="">Select rating</option>
-// // //                     {[1, 2, 3, 4, 5].map((rating) => (
-// // //                       <option key={rating} value={rating}>{rating} Star</option>
-// // //                     ))}
-// // //                   </select>
-// // //                 </label>
+// // //                 <div className="bee-rating-field" role="group" aria-labelledby="bee-rating-label">
+// // //                   <span id="bee-rating-label" className="bee-rating-label">BEE Star Rating</span>
+// // //                   <div className="bee-star-picker" role="radiogroup" aria-label="BEE star rating">
+// // //                     {[1, 2, 3, 4, 5].map((rating) => {
+// // //                       const selectedRating = Number(form.bee_star_rating) || 0;
+// // //                       const isSelected = selectedRating === rating;
+// // //                       const isFilled = rating <= selectedRating;
+// // //                       return (
+// // //                         <button
+// // //                           key={rating}
+// // //                           type="button"
+// // //                           className={`bee-star-button${isFilled ? " is-filled" : ""}`}
+// // //                           role="radio"
+// // //                           aria-checked={isSelected}
+// // //                           aria-label={`${rating} ${rating === 1 ? "star" : "stars"}`}
+// // //                           title={`${rating} ${rating === 1 ? "star" : "stars"}`}
+// // //                           onClick={() => setForm((previous) => ({ ...previous, bee_star_rating: String(rating) }))}
+// // //                         >
+// // //                           {isFilled ? "★" : "☆"}
+// // //                         </button>
+// // //                       );
+// // //                     })}
+// // //                   </div>
+// // //                   <small className="bee-rating-hint">
+// // //                     {form.bee_star_rating
+// // //                       ? `${form.bee_star_rating} out of 5 stars selected`
+// // //                       : "Click a star to select the BEE rating."}
+// // //                   </small>
+// // //                 </div>
 
 // // //                 <label>
 // // //                   BEE Label Validity Year
@@ -2246,8 +2689,8 @@
 // // // export default ACCreation;
 
 
-
 // // import React, { useCallback, useEffect, useMemo, useState } from "react";
+// // import PageLoader from "../Layout/PageLoader";
 // // import {
 // //   FiCheckCircle,
 // //   FiCpu,
@@ -2261,7 +2704,7 @@
 // // } from "react-icons/fi";
 // // import { useAuth } from "../Layout/AuthContext";
 // // import "./AdminCreation.css";
-
+// // import AddDevicesWizard from "./AddDevicesWizard";
 
 // // const API_BASE = (
 // //   import.meta.env.VITE_API_BASE_URL ||
@@ -2278,6 +2721,8 @@
 // // const CLOUD_CUSTOMERS_URL = `${API_BASE}/cloud/customers/`;
 // // const BRANCHES_URL = `${API_BASE}/branches/`;
 // // const SITES_URL = `${API_BASE}/sites/`;
+// // const AC_MASTER_BRANDS_URL = `${API_BASE}/ac-master/brands/`;
+// // const AC_MASTER_MODELS_URL = `${API_BASE}/ac-master/models/`;
 
 // // const deviceDetailUrl = (deviceId, cloudOnly = false) =>
 // //   cloudOnly
@@ -2393,6 +2838,7 @@
 // //   clientid: "",
 // //   username: "",
 // //   password: "",
+// //   master_model: "",
 // // };
 
 
@@ -2442,6 +2888,17 @@
 // //   const [relayLoading, setRelayLoading] = useState({});
 // //   const [relayErrors, setRelayErrors] = useState({});
 // //   const [toast, setToast] = useState(null);
+
+// //   // AC Master Database
+// //   const [acMasterBrands, setAcMasterBrands] = useState([]);
+// //   const [acMasterModels, setAcMasterModels] = useState([]);
+// //   const [acMasterBrandId, setAcMasterBrandId] = useState("");
+// //   const [acMasterDetail, setAcMasterDetail] = useState(null);
+
+// //   const [acMasterBrandsLoading, setAcMasterBrandsLoading] = useState(false);
+// //   const [acMasterModelsLoading, setAcMasterModelsLoading] = useState(false);
+// //   const [acMasterDetailLoading, setAcMasterDetailLoading] = useState(false);
+// //   const [acMasterError, setAcMasterError] = useState("");
 
 // //   const showToast = useCallback((message, type = "success") => {
 // //     setToast({ message, type });
@@ -2654,20 +3111,231 @@
 // //     } finally { setSitesLoading(false); }
 // //   }, []);
 
-
-
 // //   useEffect(() => {
 // //     fetchDevices();
 // //     fetchCustomers();
 // //   }, [fetchDevices, fetchCustomers]);
 
+// //   // Refresh device status independently
 // //   useEffect(() => {
 // //     const statusRefresh = window.setInterval(() => {
+// //       if (document.hidden) return;
 // //       fetchDevices({ silent: true });
-// //     }, 2000);
+// //     }, 10000);
 
-// //     return () => window.clearInterval(statusRefresh);
+// //     const onVisible = () => {
+// //       if (!document.hidden) {
+// //         fetchDevices({ silent: true });
+// //       }
+// //     };
+
+// //     document.addEventListener("visibilitychange", onVisible);
+
+// //     return () => {
+// //       window.clearInterval(statusRefresh);
+// //       document.removeEventListener("visibilitychange", onVisible);
+// //     };
 // //   }, [fetchDevices]);
+
+// //   // Load AC Master brands
+// //   useEffect(() => {
+// //     let cancelled = false;
+
+// //     const loadBrands = async () => {
+// //       try {
+// //         setAcMasterBrandsLoading(true);
+// //         setAcMasterError("");
+
+// //         const response = await fetch(AC_MASTER_BRANDS_URL, {
+// //           headers: authHeaders(),
+// //           cache: "no-store",
+// //         });
+
+// //         const result = await response.json().catch(() => []);
+
+// //         if (!response.ok) {
+// //           throw new Error(
+// //             result?.detail ||
+// //             result?.message ||
+// //             `Unable to load AC brands (${response.status})`
+// //           );
+// //         }
+
+// //         if (!cancelled) {
+// //           setAcMasterBrands(normalizeList(result));
+// //         }
+// //       } catch (error) {
+// //         if (!cancelled) {
+// //           setAcMasterError(error.message);
+// //         }
+// //       } finally {
+// //         if (!cancelled) {
+// //           setAcMasterBrandsLoading(false);
+// //         }
+// //       }
+// //     };
+
+// //     loadBrands();
+
+// //     return () => {
+// //       cancelled = true;
+// //     };
+// //   }, []);
+
+// //   // Load models whenever the selected brand changes
+// //   useEffect(() => {
+// //     let cancelled = false;
+
+// //     const loadModels = async () => {
+// //       if (!acMasterBrandId) {
+// //         setAcMasterModels([]);
+// //         return;
+// //       }
+
+// //       try {
+// //         setAcMasterModelsLoading(true);
+// //         setAcMasterError("");
+
+// //         const url = new URL(AC_MASTER_MODELS_URL);
+// //         url.searchParams.set("brand_id", acMasterBrandId);
+
+// //         const response = await fetch(url.toString(), {
+// //           headers: authHeaders(),
+// //           cache: "no-store",
+// //         });
+
+// //         const result = await response.json().catch(() => []);
+
+// //         if (!response.ok) {
+// //           throw new Error(
+// //             result?.detail ||
+// //             result?.message ||
+// //             `Unable to load AC models (${response.status})`
+// //           );
+// //         }
+
+// //         if (!cancelled) {
+// //           setAcMasterModels(normalizeList(result));
+// //         }
+// //       } catch (error) {
+// //         if (!cancelled) {
+// //           setAcMasterError(error.message);
+// //         }
+// //       } finally {
+// //         if (!cancelled) {
+// //           setAcMasterModelsLoading(false);
+// //         }
+// //       }
+// //     };
+
+// //     loadModels();
+
+// //     return () => {
+// //       cancelled = true;
+// //     };
+// //   }, [acMasterBrandId]);
+
+// //   // Load selected model specifications
+// //   useEffect(() => {
+// //     let cancelled = false;
+
+// //     const loadModelDetails = async () => {
+// //       if (!form.master_model) {
+// //         setAcMasterDetail(null);
+// //         return;
+// //       }
+
+// //       try {
+// //         setAcMasterDetailLoading(true);
+// //         setAcMasterError("");
+
+// //         const response = await fetch(
+// //           `${AC_MASTER_MODELS_URL}${form.master_model}/`,
+// //           {
+// //             headers: authHeaders(),
+// //             cache: "no-store",
+// //           }
+// //         );
+
+// //         const detail = await response.json().catch(() => ({}));
+
+// //         if (!response.ok) {
+// //           throw new Error(
+// //             detail?.error ||
+// //             detail?.detail ||
+// //             `Unable to load model specifications (${response.status})`
+// //           );
+// //         }
+
+// //         if (cancelled) return;
+
+// //         setAcMasterDetail(detail);
+// //         setAcMasterBrandId(String(detail.brand || ""));
+
+// //         const technical = detail.technical_specs || {};
+// //         const power = detail.power_specs || {};
+
+// //         const labelHistory = [...(detail.label_history || [])].sort(
+// //           (a, b) => Number(b.label_year || 0) - Number(a.label_year || 0)
+// //         );
+
+// //         const latestLabel = labelHistory[0] || {};
+
+// //         const rawCompressor = String(
+// //           technical.compressor_technology || ""
+// //         ).toLowerCase();
+
+// //         let compressorTechnology = "";
+
+// //         if (rawCompressor.includes("inverter")) {
+// //           compressorTechnology = rawCompressor.includes("non")
+// //             ? "NON_INVERTER"
+// //             : "INVERTER";
+// //         } else if (detail.inverter_technology === true) {
+// //           compressorTechnology = "INVERTER";
+// //         } else if (detail.inverter_technology === false) {
+// //           compressorTechnology = "NON_INVERTER";
+// //         }
+
+// //         const acType = String(detail.ac_type || "")
+// //           .toUpperCase()
+// //           .replace(/\s+/g, "_");
+
+// //         setForm((previous) => ({
+// //           ...previous,
+// //           master_model: String(detail.id),
+// //           manufacturer: detail.brand_name || "",
+// //           model_number: detail.model_number || "",
+// //           ac_type: acType,
+// //           compressor_technology: compressorTechnology,
+// //           capacity_ton: technical.capacity_ton ?? previous.capacity_ton,
+// //           rated_cooling_capacity_w: technical.cooling_capacity_w ?? "",
+// //           rated_input_power_w: power.rated_input_power_w ?? "",
+// //           iseer_rating: latestLabel.iseer_rating ?? "",
+// //           bee_star_rating: latestLabel.star_rating ?? "",
+// //           bee_label_year: latestLabel.label_year ?? "",
+// //           annual_energy_consumption_kwh:
+// //             latestLabel.annual_energy_consumption_kwh ?? "",
+// //         }));
+// //       } catch (error) {
+// //         if (!cancelled) {
+// //           setAcMasterError(error.message);
+// //         }
+// //       } finally {
+// //         if (!cancelled) {
+// //           setAcMasterDetailLoading(false);
+// //         }
+// //       }
+// //     };
+
+// //     loadModelDetails();
+
+// //     return () => {
+// //       cancelled = true;
+// //     };
+// //   }, [form.master_model]);
+
+
 
 // //   /* =====================================================
 // //      CREATE / EDIT DEVICE
@@ -2709,6 +3377,10 @@
 // //       clientid: device.clientid || "",
 // //       username: device.username || "",
 // //       password: "",
+
+// //       master_model: device.master_model
+// //         ? String(device.master_model)
+// //         : "",
 // //     });
 // //     setFormError("");
 // //     setView("form");
@@ -2770,6 +3442,10 @@
 // //         status: form.status,
 // //         ...(!editingDevice ? { branch_id: creationBranchId } : {}),
 // //       };
+
+// //       payload.master_model = form.master_model
+// //         ? Number(form.master_model)
+// //         : null;
 
 // //       if (form.capacity_ton !== "")
 // //         payload.capacity_ton = capacity;
@@ -3400,8 +4076,7 @@
 // //             <div>
 // //               <h1>AC Devices</h1>
 // //               <p>
-// //                 Create devices independently and assign customer or branch
-// //                 separately.
+// //                 Create one or more AC devices and assign them to a branch.
 // //               </p>
 // //             </div>
 // //           </div>
@@ -3446,11 +4121,13 @@
 // //           {error && <div className="admins-error">{error}</div>}
 
 // //           <div className="admins-table-card">
-// //             {loading ? (
-// //               <div className="admins-loading">Loading devices...</div>
-// //             ) : filteredDevices.length === 0 ? (
-// //               <div className="admins-empty">No AC devices found.</div>
-// //             ) : (
+// //              {loading ? (
+// //                 <PageLoader card text="Loading AC devices…" />
+// //               ) : filteredDevices.length === 0 ? (
+// //                 <div className="admins-empty">
+// //                   No AC devices found.
+// //                 </div>
+// //               ) : (
 // //               <table
 // //                 className="admins-table"
 // //                 style={{ tableLayout: "fixed", width: "100%" }}
@@ -3740,7 +4417,7 @@
 // //             )}
 // //           </div>
 // //         </>
-// //       ) : (
+// //       ) : editingDevice ? (
 // //         <div className="admins-panel">
 // //           <div className="admins-panel-header">
 // //             <FiCpu size={22} />
@@ -3872,6 +4549,196 @@
 // //             </div>
 
 // //             <details className="ac-comparison-section">
+// //               {/* AC MASTER DATABASE SELECTION */}
+// //               <div className="ac-master-picker">
+
+// //                 <div className="ac-master-picker-header">
+// //                   <div>
+// //                     <h3>AC Master Database</h3>
+// //                     <p>
+// //                       Select the manufacturer and model to automatically
+// //                       retrieve AC specifications.
+// //                     </p>
+// //                   </div>
+
+// //                   <span className="ac-master-status">
+// //                     Master Data
+// //                   </span>
+// //                 </div>
+
+// //                 {acMasterError && (
+// //                   <div className="ac-master-error">
+// //                     {acMasterError}
+// //                   </div>
+// //                 )}
+
+// //                 <div className="ac-master-picker-grid">
+
+// //                   <label>
+// //                     AC Brand
+
+// //                     <select
+// //                       value={acMasterBrandId}
+// //                       disabled={acMasterBrandsLoading || saving}
+// //                       onChange={(event) => {
+// //                         const brandId = event.target.value;
+
+// //                         setAcMasterBrandId(brandId);
+// //                         setAcMasterModels([]);
+// //                         setAcMasterDetail(null);
+
+// //                         setForm((previous) => ({
+// //                           ...previous,
+// //                           master_model: "",
+// //                           manufacturer: "",
+// //                           model_number: "",
+// //                           ac_type: "",
+// //                           compressor_technology: "",
+// //                           rated_cooling_capacity_w: "",
+// //                           rated_input_power_w: "",
+// //                           iseer_rating: "",
+// //                           bee_star_rating: "",
+// //                           bee_label_year: "",
+// //                           annual_energy_consumption_kwh: "",
+// //                         }));
+// //                       }}
+// //                     >
+// //                       <option value="">
+// //                         {acMasterBrandsLoading
+// //                           ? "Loading brands..."
+// //                           : "Select AC Brand"}
+// //                       </option>
+
+// //                       {acMasterBrands.map((brand) => (
+// //                         <option key={brand.id} value={brand.id}>
+// //                           {brand.brand_name}
+// //                         </option>
+// //                       ))}
+// //                     </select>
+// //                   </label>
+
+// //                   <label>
+// //                     AC Model
+
+// //                     <select
+// //                       value={form.master_model}
+// //                       disabled={
+// //                         !acMasterBrandId ||
+// //                         acMasterModelsLoading ||
+// //                         saving
+// //                       }
+// //                       onChange={(event) => {
+// //                         setForm((previous) => ({
+// //                           ...previous,
+// //                           master_model: event.target.value,
+// //                         }));
+// //                       }}
+// //                     >
+// //                       <option value="">
+// //                         {!acMasterBrandId
+// //                           ? "Select brand first"
+// //                           : acMasterModelsLoading
+// //                           ? "Loading models..."
+// //                           : "Select AC Model"}
+// //                       </option>
+
+// //                       {acMasterModels.map((model) => (
+// //                         <option key={model.id} value={model.id}>
+// //                           {model.model_number}
+// //                           {model.model_name
+// //                             ? ` — ${model.model_name}`
+// //                             : ""}
+// //                         </option>
+// //                       ))}
+// //                     </select>
+// //                   </label>
+
+// //                 </div>
+
+// //                 {acMasterDetailLoading && (
+// //                   <p className="ac-master-loading">
+// //                     Fetching AC specifications...
+// //                   </p>
+// //                 )}
+
+// //                 {acMasterDetail && !acMasterDetailLoading && (
+// //                   <div className="ac-master-detail">
+
+// //                     <h4>
+// //                       <span>✓</span> Model Specifications Retrieved
+// //                     </h4>
+
+// //                     <div className="ac-master-detail-grid">
+
+// //                       <div>
+// //                         <small>Brand</small>
+// //                         <strong>{acMasterDetail.brand_name || "-"}</strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Model Number</small>
+// //                         <strong>{acMasterDetail.model_number || "-"}</strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>AC Type</small>
+// //                         <strong>{acMasterDetail.ac_type || "-"}</strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Capacity</small>
+// //                         <strong>
+// //                           {acMasterDetail.technical_specs?.capacity_ton ?? "-"} Ton
+// //                         </strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Cooling Capacity</small>
+// //                         <strong>
+// //                           {acMasterDetail.technical_specs?.cooling_capacity_w ?? "-"} W
+// //                         </strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Refrigerant</small>
+// //                         <strong>
+// //                           {acMasterDetail.technical_specs?.refrigerant || "-"}
+// //                         </strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Rated Input Power</small>
+// //                         <strong>
+// //                           {acMasterDetail.power_specs?.rated_input_power_w ?? "-"} W
+// //                         </strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Rated Voltage</small>
+// //                         <strong>
+// //                           {acMasterDetail.power_specs?.rated_voltage_v ?? "-"} V
+// //                         </strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Operating Current</small>
+// //                         <strong>
+// //                           {acMasterDetail.technical_specs?.operating_current_a ?? "-"} A
+// //                         </strong>
+// //                       </div>
+
+// //                       <div>
+// //                         <small>Compressor</small>
+// //                         <strong>
+// //                           {acMasterDetail.technical_specs?.compressor_type || "-"}
+// //                         </strong>
+// //                       </div>
+
+// //                     </div>
+// //                   </div>
+// //                 )}
+
+// //               </div>
 // //               <summary>
 // //                 <span>
 // //                   <strong>AC Comparison Specifications</strong>
@@ -4131,9 +4998,24 @@
 // //             </div>
 // //           </form>
 // //         </div>
+// //       ) : (
+// //         <AddDevicesWizard
+// //           branches={branches}
+// //           branchesLoading={branchesLoading}
+// //           onCancel={backToList}
+// //           onComplete={({ partial, created, total }) => {
+// //             fetchDevices();
+// //             setView("list");
+// //             showToast(
+// //               partial
+// //                 ? `${created} of ${total} AC devices created. Review the device list for successful creations.`
+// //                 : `${created} AC device(s) created and assigned to the selected branch.`,
+// //               partial ? "warning" : "success"
+// //             );
+// //           }}
+// //         />
 // //       )}
 
-      
 // //       {/* DELETE CONFIRMATION MODAL */}
 // //       {deleteCandidate && (
 // //         <div
@@ -4514,6 +5396,7 @@
 
 
 // import React, { useCallback, useEffect, useMemo, useState } from "react";
+// import PageLoader from "../Layout/PageLoader";
 // import {
 //   FiCheckCircle,
 //   FiCpu,
@@ -4526,9 +5409,8 @@
 //   FiTrash2,
 // } from "react-icons/fi";
 // import { useAuth } from "../Layout/AuthContext";
+// import BulkDeviceCreator from "./BulkDeviceCreator";
 // import "./AdminCreation.css";
-
-
 
 // const API_BASE = (
 //   import.meta.env.VITE_API_BASE_URL ||
@@ -4545,6 +5427,8 @@
 // const CLOUD_CUSTOMERS_URL = `${API_BASE}/cloud/customers/`;
 // const BRANCHES_URL = `${API_BASE}/branches/`;
 // const SITES_URL = `${API_BASE}/sites/`;
+// const AC_MASTER_BRANDS_URL = `${API_BASE}/ac-master/brands/`;
+// const AC_MASTER_MODELS_URL = `${API_BASE}/ac-master/models/`;
 
 // const deviceDetailUrl = (deviceId, cloudOnly = false) =>
 //   cloudOnly
@@ -4660,6 +5544,7 @@
 //   clientid: "",
 //   username: "",
 //   password: "",
+//   master_model: "",
 // };
 
 
@@ -4709,6 +5594,17 @@
 //   const [relayLoading, setRelayLoading] = useState({});
 //   const [relayErrors, setRelayErrors] = useState({});
 //   const [toast, setToast] = useState(null);
+
+//   // AC Master Database
+//   const [acMasterBrands, setAcMasterBrands] = useState([]);
+//   const [acMasterModels, setAcMasterModels] = useState([]);
+//   const [acMasterBrandId, setAcMasterBrandId] = useState("");
+//   const [acMasterDetail, setAcMasterDetail] = useState(null);
+
+//   const [acMasterBrandsLoading, setAcMasterBrandsLoading] = useState(false);
+//   const [acMasterModelsLoading, setAcMasterModelsLoading] = useState(false);
+//   const [acMasterDetailLoading, setAcMasterDetailLoading] = useState(false);
+//   const [acMasterError, setAcMasterError] = useState("");
 
 //   const showToast = useCallback((message, type = "success") => {
 //     setToast({ message, type });
@@ -4921,23 +5817,24 @@
 //     } finally { setSitesLoading(false); }
 //   }, []);
 
-
-
 //   useEffect(() => {
 //     fetchDevices();
 //     fetchCustomers();
 //   }, [fetchDevices, fetchCustomers]);
 
+//   // Refresh device status independently
 //   useEffect(() => {
-//     // Each refresh = 3TP device list + telemetry. 10 s is plenty for a status
-//     // table, and nothing is fetched while the browser tab is hidden.
 //     const statusRefresh = window.setInterval(() => {
 //       if (document.hidden) return;
 //       fetchDevices({ silent: true });
-//     }, 2000);
+//     }, 10000);
+
 //     const onVisible = () => {
-//       if (!document.hidden) fetchDevices({ silent: true });
+//       if (!document.hidden) {
+//         fetchDevices({ silent: true });
+//       }
 //     };
+
 //     document.addEventListener("visibilitychange", onVisible);
 
 //     return () => {
@@ -4945,6 +5842,206 @@
 //       document.removeEventListener("visibilitychange", onVisible);
 //     };
 //   }, [fetchDevices]);
+
+//   // Load AC Master brands
+//   useEffect(() => {
+//     let cancelled = false;
+
+//     const loadBrands = async () => {
+//       try {
+//         setAcMasterBrandsLoading(true);
+//         setAcMasterError("");
+
+//         const response = await fetch(AC_MASTER_BRANDS_URL, {
+//           headers: authHeaders(),
+//           cache: "no-store",
+//         });
+
+//         const result = await response.json().catch(() => []);
+
+//         if (!response.ok) {
+//           throw new Error(
+//             result?.detail ||
+//             result?.message ||
+//             `Unable to load AC brands (${response.status})`
+//           );
+//         }
+
+//         if (!cancelled) {
+//           setAcMasterBrands(normalizeList(result));
+//         }
+//       } catch (error) {
+//         if (!cancelled) {
+//           setAcMasterError(error.message);
+//         }
+//       } finally {
+//         if (!cancelled) {
+//           setAcMasterBrandsLoading(false);
+//         }
+//       }
+//     };
+
+//     loadBrands();
+
+//     return () => {
+//       cancelled = true;
+//     };
+//   }, []);
+
+//   // Load models whenever the selected brand changes
+//   useEffect(() => {
+//     let cancelled = false;
+
+//     const loadModels = async () => {
+//       if (!acMasterBrandId) {
+//         setAcMasterModels([]);
+//         return;
+//       }
+
+//       try {
+//         setAcMasterModelsLoading(true);
+//         setAcMasterError("");
+
+//         const url = new URL(AC_MASTER_MODELS_URL);
+//         url.searchParams.set("brand_id", acMasterBrandId);
+
+//         const response = await fetch(url.toString(), {
+//           headers: authHeaders(),
+//           cache: "no-store",
+//         });
+
+//         const result = await response.json().catch(() => []);
+
+//         if (!response.ok) {
+//           throw new Error(
+//             result?.detail ||
+//             result?.message ||
+//             `Unable to load AC models (${response.status})`
+//           );
+//         }
+
+//         if (!cancelled) {
+//           setAcMasterModels(normalizeList(result));
+//         }
+//       } catch (error) {
+//         if (!cancelled) {
+//           setAcMasterError(error.message);
+//         }
+//       } finally {
+//         if (!cancelled) {
+//           setAcMasterModelsLoading(false);
+//         }
+//       }
+//     };
+
+//     loadModels();
+
+//     return () => {
+//       cancelled = true;
+//     };
+//   }, [acMasterBrandId]);
+
+//   // Load selected model specifications
+//   useEffect(() => {
+//     let cancelled = false;
+
+//     const loadModelDetails = async () => {
+//       if (!form.master_model) {
+//         setAcMasterDetail(null);
+//         return;
+//       }
+
+//       try {
+//         setAcMasterDetailLoading(true);
+//         setAcMasterError("");
+
+//         const response = await fetch(
+//           `${AC_MASTER_MODELS_URL}${form.master_model}/`,
+//           {
+//             headers: authHeaders(),
+//             cache: "no-store",
+//           }
+//         );
+
+//         const detail = await response.json().catch(() => ({}));
+
+//         if (!response.ok) {
+//           throw new Error(
+//             detail?.error ||
+//             detail?.detail ||
+//             `Unable to load model specifications (${response.status})`
+//           );
+//         }
+
+//         if (cancelled) return;
+
+//         setAcMasterDetail(detail);
+//         setAcMasterBrandId(String(detail.brand || ""));
+
+//         const technical = detail.technical_specs || {};
+//         const power = detail.power_specs || {};
+
+//         const labelHistory = [...(detail.label_history || [])].sort(
+//           (a, b) => Number(b.label_year || 0) - Number(a.label_year || 0)
+//         );
+
+//         const latestLabel = labelHistory[0] || {};
+
+//         const rawCompressor = String(
+//           technical.compressor_technology || ""
+//         ).toLowerCase();
+
+//         let compressorTechnology = "";
+
+//         if (rawCompressor.includes("inverter")) {
+//           compressorTechnology = rawCompressor.includes("non")
+//             ? "NON_INVERTER"
+//             : "INVERTER";
+//         } else if (detail.inverter_technology === true) {
+//           compressorTechnology = "INVERTER";
+//         } else if (detail.inverter_technology === false) {
+//           compressorTechnology = "NON_INVERTER";
+//         }
+
+//         const acType = String(detail.ac_type || "")
+//           .toUpperCase()
+//           .replace(/\s+/g, "_");
+
+//         setForm((previous) => ({
+//           ...previous,
+//           master_model: String(detail.id),
+//           manufacturer: detail.brand_name || "",
+//           model_number: detail.model_number || "",
+//           ac_type: acType,
+//           compressor_technology: compressorTechnology,
+//           capacity_ton: technical.capacity_ton ?? previous.capacity_ton,
+//           rated_cooling_capacity_w: technical.cooling_capacity_w ?? "",
+//           rated_input_power_w: power.rated_input_power_w ?? "",
+//           iseer_rating: latestLabel.iseer_rating ?? "",
+//           bee_star_rating: latestLabel.star_rating ?? "",
+//           bee_label_year: latestLabel.label_year ?? "",
+//           annual_energy_consumption_kwh:
+//             latestLabel.annual_energy_consumption_kwh ?? "",
+//         }));
+//       } catch (error) {
+//         if (!cancelled) {
+//           setAcMasterError(error.message);
+//         }
+//       } finally {
+//         if (!cancelled) {
+//           setAcMasterDetailLoading(false);
+//         }
+//       }
+//     };
+
+//     loadModelDetails();
+
+//     return () => {
+//       cancelled = true;
+//     };
+//   }, [form.master_model]);
+
+
 
 //   /* =====================================================
 //      CREATE / EDIT DEVICE
@@ -4955,7 +6052,9 @@
 //     setForm(emptyForm);
 //     setCreationBranchId("");
 //     setFormError("");
-//     setView("form");
+//     // New devices go through the multi-device flow (count → N forms).
+//     // Editing an existing device still uses the single "form" view.
+//     setView("bulk");
 //     // AC devices now attach directly to a branch; no Site is required.
 //     fetchBranches("");
 //   };
@@ -4986,6 +6085,10 @@
 //       clientid: device.clientid || "",
 //       username: device.username || "",
 //       password: "",
+
+//       master_model: device.master_model
+//         ? String(device.master_model)
+//         : "",
 //     });
 //     setFormError("");
 //     setView("form");
@@ -5047,6 +6150,10 @@
 //         status: form.status,
 //         ...(!editingDevice ? { branch_id: creationBranchId } : {}),
 //       };
+
+//       payload.master_model = form.master_model
+//         ? Number(form.master_model)
+//         : null;
 
 //       if (form.capacity_ton !== "")
 //         payload.capacity_ton = capacity;
@@ -5657,7 +6764,7 @@
 //           </button>
 //         </li>
 
-//         <li className={view === "form" ? "active" : ""}>
+//         <li className={view === "form" || view === "bulk" ? "active" : ""}>
 //           <button
 //             type="button"
 //             className="step-btn"
@@ -5723,11 +6830,13 @@
 //           {error && <div className="admins-error">{error}</div>}
 
 //           <div className="admins-table-card">
-//             {loading ? (
-//               <div className="admins-loading">Loading devices...</div>
-//             ) : filteredDevices.length === 0 ? (
-//               <div className="admins-empty">No AC devices found.</div>
-//             ) : (
+//              {loading ? (
+//                 <PageLoader card text="Loading AC devices…" />
+//               ) : filteredDevices.length === 0 ? (
+//                 <div className="admins-empty">
+//                   No AC devices found.
+//                 </div>
+//               ) : (
 //               <table
 //                 className="admins-table"
 //                 style={{ tableLayout: "fixed", width: "100%" }}
@@ -6017,6 +7126,22 @@
 //             )}
 //           </div>
 //         </>
+//       ) : view === "bulk" ? (
+//         <BulkDeviceCreator
+//           branches={branches}
+//           branchesLoading={branchesLoading}
+//           onCancel={backToList}
+//           onFinished={async (createdCount) => {
+//             await fetchDevices();
+//             backToList();
+//             if (createdCount > 0) {
+//               showToast(
+//                 `${createdCount} AC device${createdCount === 1 ? "" : "s"} created and assigned to the selected branch${createdCount === 1 ? "" : "es"} successfully.`,
+//                 "success"
+//               );
+//             }
+//           }}
+//         />
 //       ) : (
 //         <div className="admins-panel">
 //           <div className="admins-panel-header">
@@ -6068,7 +7193,6 @@
 //                   Assign to Branch *
 //                   <select
 //                     className="branch-select"
-//                     className="branch-select"
 //                     value={creationBranchId}
 //                     onChange={(event) => setCreationBranchId(event.target.value)}
 //                     disabled={branchesLoading || saving}
@@ -6076,8 +7200,6 @@
 //                     <option value="">{branchesLoading ? "Loading branches..." : "Select a branch"}</option>
 //                     {branches.map((branch) => (
 //                       <option key={branch.id} value={branch.id}>
-//                         {[branch.name, branch.location_label, branch.customer_name].filter(Boolean).join(" — ")}
-//                         {[branch.customer_name, branch.name, branch.location_label].filter(Boolean).join(" — ")}
 //                         {[branch.customer_name, branch.name, branch.location_label].filter(Boolean).join(" — ")}
 //                       </option>
 //                     ))}
@@ -6152,6 +7274,196 @@
 //             </div>
 
 //             <details className="ac-comparison-section">
+//               {/* AC MASTER DATABASE SELECTION */}
+//               <div className="ac-master-picker">
+
+//                 <div className="ac-master-picker-header">
+//                   <div>
+//                     <h3>AC Master Database</h3>
+//                     <p>
+//                       Select the manufacturer and model to automatically
+//                       retrieve AC specifications.
+//                     </p>
+//                   </div>
+
+//                   <span className="ac-master-status">
+//                     Master Data
+//                   </span>
+//                 </div>
+
+//                 {acMasterError && (
+//                   <div className="ac-master-error">
+//                     {acMasterError}
+//                   </div>
+//                 )}
+
+//                 <div className="ac-master-picker-grid">
+
+//                   <label>
+//                     AC Brand
+
+//                     <select
+//                       value={acMasterBrandId}
+//                       disabled={acMasterBrandsLoading || saving}
+//                       onChange={(event) => {
+//                         const brandId = event.target.value;
+
+//                         setAcMasterBrandId(brandId);
+//                         setAcMasterModels([]);
+//                         setAcMasterDetail(null);
+
+//                         setForm((previous) => ({
+//                           ...previous,
+//                           master_model: "",
+//                           manufacturer: "",
+//                           model_number: "",
+//                           ac_type: "",
+//                           compressor_technology: "",
+//                           rated_cooling_capacity_w: "",
+//                           rated_input_power_w: "",
+//                           iseer_rating: "",
+//                           bee_star_rating: "",
+//                           bee_label_year: "",
+//                           annual_energy_consumption_kwh: "",
+//                         }));
+//                       }}
+//                     >
+//                       <option value="">
+//                         {acMasterBrandsLoading
+//                           ? "Loading brands..."
+//                           : "Select AC Brand"}
+//                       </option>
+
+//                       {acMasterBrands.map((brand) => (
+//                         <option key={brand.id} value={brand.id}>
+//                           {brand.brand_name}
+//                         </option>
+//                       ))}
+//                     </select>
+//                   </label>
+
+//                   <label>
+//                     AC Model
+
+//                     <select
+//                       value={form.master_model}
+//                       disabled={
+//                         !acMasterBrandId ||
+//                         acMasterModelsLoading ||
+//                         saving
+//                       }
+//                       onChange={(event) => {
+//                         setForm((previous) => ({
+//                           ...previous,
+//                           master_model: event.target.value,
+//                         }));
+//                       }}
+//                     >
+//                       <option value="">
+//                         {!acMasterBrandId
+//                           ? "Select brand first"
+//                           : acMasterModelsLoading
+//                           ? "Loading models..."
+//                           : "Select AC Model"}
+//                       </option>
+
+//                       {acMasterModels.map((model) => (
+//                         <option key={model.id} value={model.id}>
+//                           {model.model_number}
+//                           {model.model_name
+//                             ? ` — ${model.model_name}`
+//                             : ""}
+//                         </option>
+//                       ))}
+//                     </select>
+//                   </label>
+
+//                 </div>
+
+//                 {acMasterDetailLoading && (
+//                   <p className="ac-master-loading">
+//                     Fetching AC specifications...
+//                   </p>
+//                 )}
+
+//                 {acMasterDetail && !acMasterDetailLoading && (
+//                   <div className="ac-master-detail">
+
+//                     <h4>
+//                       <span>✓</span> Model Specifications Retrieved
+//                     </h4>
+
+//                     <div className="ac-master-detail-grid">
+
+//                       <div>
+//                         <small>Brand</small>
+//                         <strong>{acMasterDetail.brand_name || "-"}</strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Model Number</small>
+//                         <strong>{acMasterDetail.model_number || "-"}</strong>
+//                       </div>
+
+//                       <div>
+//                         <small>AC Type</small>
+//                         <strong>{acMasterDetail.ac_type || "-"}</strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Capacity</small>
+//                         <strong>
+//                           {acMasterDetail.technical_specs?.capacity_ton ?? "-"} Ton
+//                         </strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Cooling Capacity</small>
+//                         <strong>
+//                           {acMasterDetail.technical_specs?.cooling_capacity_w ?? "-"} W
+//                         </strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Refrigerant</small>
+//                         <strong>
+//                           {acMasterDetail.technical_specs?.refrigerant || "-"}
+//                         </strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Rated Input Power</small>
+//                         <strong>
+//                           {acMasterDetail.power_specs?.rated_input_power_w ?? "-"} W
+//                         </strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Rated Voltage</small>
+//                         <strong>
+//                           {acMasterDetail.power_specs?.rated_voltage_v ?? "-"} V
+//                         </strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Operating Current</small>
+//                         <strong>
+//                           {acMasterDetail.technical_specs?.operating_current_a ?? "-"} A
+//                         </strong>
+//                       </div>
+
+//                       <div>
+//                         <small>Compressor</small>
+//                         <strong>
+//                           {acMasterDetail.technical_specs?.compressor_type || "-"}
+//                         </strong>
+//                       </div>
+
+//                     </div>
+//                   </div>
+//                 )}
+
+//               </div>
 //               <summary>
 //                 <span>
 //                   <strong>AC Comparison Specifications</strong>
@@ -6248,18 +7560,6 @@
 //                   />
 //                 </label>
 
-//                 <label>
-//                   BEE Star Rating
-//                   <select
-//                     value={form.bee_star_rating}
-//                     onChange={(event) => setForm((previous) => ({ ...previous, bee_star_rating: event.target.value }))}
-//                   >
-//                     <option value="">Select rating</option>
-//                     {[1, 2, 3, 4, 5].map((rating) => (
-//                       <option key={rating} value={rating}>{rating} Star</option>
-//                     ))}
-//                   </select>
-//                 </label>
 //                 <div className="bee-rating-field" role="group" aria-labelledby="bee-rating-label">
 //                   <span id="bee-rating-label" className="bee-rating-label">BEE Star Rating</span>
 //                   <div className="bee-star-picker" role="radiogroup" aria-label="BEE star rating">
@@ -6819,6 +8119,7 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import { useAuth } from "../Layout/AuthContext";
+import BulkDeviceCreator from "./BulkDeviceCreator";
 import "./AdminCreation.css";
 
 const API_BASE = (
@@ -6836,6 +8137,8 @@ const CUSTOMERS_URL = `${API_BASE}/customers/`;
 const CLOUD_CUSTOMERS_URL = `${API_BASE}/cloud/customers/`;
 const BRANCHES_URL = `${API_BASE}/branches/`;
 const SITES_URL = `${API_BASE}/sites/`;
+const AC_MASTER_BRANDS_URL = `${API_BASE}/ac-master/brands/`;
+const AC_MASTER_MODELS_URL = `${API_BASE}/ac-master/models/`;
 
 const deviceDetailUrl = (deviceId, cloudOnly = false) =>
   cloudOnly
@@ -6951,6 +8254,7 @@ const emptyForm = {
   clientid: "",
   username: "",
   password: "",
+  master_model: "",
 };
 
 
@@ -7000,6 +8304,17 @@ function ACCreation() {
   const [relayLoading, setRelayLoading] = useState({});
   const [relayErrors, setRelayErrors] = useState({});
   const [toast, setToast] = useState(null);
+
+  // AC Master Database
+  const [acMasterBrands, setAcMasterBrands] = useState([]);
+  const [acMasterModels, setAcMasterModels] = useState([]);
+  const [acMasterBrandId, setAcMasterBrandId] = useState("");
+  const [acMasterDetail, setAcMasterDetail] = useState(null);
+
+  const [acMasterBrandsLoading, setAcMasterBrandsLoading] = useState(false);
+  const [acMasterModelsLoading, setAcMasterModelsLoading] = useState(false);
+  const [acMasterDetailLoading, setAcMasterDetailLoading] = useState(false);
+  const [acMasterError, setAcMasterError] = useState("");
 
   const showToast = useCallback((message, type = "success") => {
     setToast({ message, type });
@@ -7212,48 +8527,231 @@ function ACCreation() {
     } finally { setSitesLoading(false); }
   }, []);
 
-
-
   useEffect(() => {
     fetchDevices();
     fetchCustomers();
   }, [fetchDevices, fetchCustomers]);
 
-  // useEffect(() => {
-  //   // Each refresh = 3TP device list + telemetry. 10 s is plenty for a status
-  //   // table, and nothing is fetched while the browser tab is hidden.
-  //   const statusRefresh = window.setInterval(() => {
-  //     if (document.hidden) return;
-  //     fetchDevices({ silent: true });
-  //   }, 10000);
-  //   }, 2000);
-  //   const onVisible = () => {
-  //     if (!document.hidden) fetchDevices({ silent: true });
-  //   };
-  //   document.addEventListener("visibilitychange", onVisible);
-
-  //   return () => {
-  //     window.clearInterval(statusRefresh);
-  //     document.removeEventListener("visibilitychange", onVisible);
-  //   };
-  // }, [fetchDevices]);
-
+  // Refresh device status independently
   useEffect(() => {
-  const statusRefresh = window.setInterval(() => {
-    if (document.hidden) return;
-    fetchDevices({ silent: true });
-  }, 10000);
+    const statusRefresh = window.setInterval(() => {
+      if (document.hidden) return;
+      fetchDevices({ silent: true });
+    }, 10000);
 
-  const onVisible = () => {
-    if (!document.hidden) fetchDevices({ silent: true });
-  };
-  document.addEventListener("visibilitychange", onVisible);
+    const onVisible = () => {
+      if (!document.hidden) {
+        fetchDevices({ silent: true });
+      }
+    };
 
-  return () => {
-    window.clearInterval(statusRefresh);
-    document.removeEventListener("visibilitychange", onVisible);
-  };
-}, [fetchDevices]);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      window.clearInterval(statusRefresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [fetchDevices]);
+
+  // Load AC Master brands
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadBrands = async () => {
+      try {
+        setAcMasterBrandsLoading(true);
+        setAcMasterError("");
+
+        const response = await fetch(AC_MASTER_BRANDS_URL, {
+          headers: authHeaders(),
+          cache: "no-store",
+        });
+
+        const result = await response.json().catch(() => []);
+
+        if (!response.ok) {
+          throw new Error(
+            result?.detail ||
+            result?.message ||
+            `Unable to load AC brands (${response.status})`
+          );
+        }
+
+        if (!cancelled) {
+          setAcMasterBrands(normalizeList(result));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setAcMasterError(error.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setAcMasterBrandsLoading(false);
+        }
+      }
+    };
+
+    loadBrands();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load models whenever the selected brand changes
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadModels = async () => {
+      if (!acMasterBrandId) {
+        setAcMasterModels([]);
+        return;
+      }
+
+      try {
+        setAcMasterModelsLoading(true);
+        setAcMasterError("");
+
+        const url = new URL(AC_MASTER_MODELS_URL);
+        url.searchParams.set("brand_id", acMasterBrandId);
+
+        const response = await fetch(url.toString(), {
+          headers: authHeaders(),
+          cache: "no-store",
+        });
+
+        const result = await response.json().catch(() => []);
+
+        if (!response.ok) {
+          throw new Error(
+            result?.detail ||
+            result?.message ||
+            `Unable to load AC models (${response.status})`
+          );
+        }
+
+        if (!cancelled) {
+          setAcMasterModels(normalizeList(result));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setAcMasterError(error.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setAcMasterModelsLoading(false);
+        }
+      }
+    };
+
+    loadModels();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [acMasterBrandId]);
+
+  // Load selected model specifications
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadModelDetails = async () => {
+      if (!form.master_model) {
+        setAcMasterDetail(null);
+        return;
+      }
+
+      try {
+        setAcMasterDetailLoading(true);
+        setAcMasterError("");
+
+        const response = await fetch(
+          `${AC_MASTER_MODELS_URL}${form.master_model}/`,
+          {
+            headers: authHeaders(),
+            cache: "no-store",
+          }
+        );
+
+        const detail = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            detail?.error ||
+            detail?.detail ||
+            `Unable to load model specifications (${response.status})`
+          );
+        }
+
+        if (cancelled) return;
+
+        setAcMasterDetail(detail);
+        setAcMasterBrandId(String(detail.brand || ""));
+
+        const technical = detail.technical_specs || {};
+        const power = detail.power_specs || {};
+
+        const labelHistory = [...(detail.label_history || [])].sort(
+          (a, b) => Number(b.label_year || 0) - Number(a.label_year || 0)
+        );
+
+        const latestLabel = labelHistory[0] || {};
+
+        const rawCompressor = String(
+          technical.compressor_technology || ""
+        ).toLowerCase();
+
+        let compressorTechnology = "";
+
+        if (rawCompressor.includes("inverter")) {
+          compressorTechnology = rawCompressor.includes("non")
+            ? "NON_INVERTER"
+            : "INVERTER";
+        } else if (detail.inverter_technology === true) {
+          compressorTechnology = "INVERTER";
+        } else if (detail.inverter_technology === false) {
+          compressorTechnology = "NON_INVERTER";
+        }
+
+        const acType = String(detail.ac_type || "")
+          .toUpperCase()
+          .replace(/\s+/g, "_");
+
+        setForm((previous) => ({
+          ...previous,
+          master_model: String(detail.id),
+          manufacturer: detail.brand_name || "",
+          model_number: detail.model_number || "",
+          ac_type: acType,
+          compressor_technology: compressorTechnology,
+          capacity_ton: technical.capacity_ton ?? previous.capacity_ton,
+          rated_cooling_capacity_w: technical.cooling_capacity_w ?? "",
+          rated_input_power_w: power.rated_input_power_w ?? "",
+          iseer_rating: latestLabel.iseer_rating ?? "",
+          bee_star_rating: latestLabel.star_rating ?? "",
+          bee_label_year: latestLabel.label_year ?? "",
+          annual_energy_consumption_kwh:
+            latestLabel.annual_energy_consumption_kwh ?? "",
+        }));
+      } catch (error) {
+        if (!cancelled) {
+          setAcMasterError(error.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setAcMasterDetailLoading(false);
+        }
+      }
+    };
+
+    loadModelDetails();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [form.master_model]);
+
+
 
   /* =====================================================
      CREATE / EDIT DEVICE
@@ -7264,7 +8762,9 @@ function ACCreation() {
     setForm(emptyForm);
     setCreationBranchId("");
     setFormError("");
-    setView("form");
+    // New devices go through the multi-device flow (count → N forms).
+    // Editing an existing device still uses the single "form" view.
+    setView("bulk");
     // AC devices now attach directly to a branch; no Site is required.
     fetchBranches("");
   };
@@ -7295,6 +8795,10 @@ function ACCreation() {
       clientid: device.clientid || "",
       username: device.username || "",
       password: "",
+
+      master_model: device.master_model
+        ? String(device.master_model)
+        : "",
     });
     setFormError("");
     setView("form");
@@ -7356,6 +8860,10 @@ function ACCreation() {
         status: form.status,
         ...(!editingDevice ? { branch_id: creationBranchId } : {}),
       };
+
+      payload.master_model = form.master_model
+        ? Number(form.master_model)
+        : null;
 
       if (form.capacity_ton !== "")
         payload.capacity_ton = capacity;
@@ -7962,18 +9470,18 @@ function ACCreation() {
         <li className={view === "list" ? "active" : "done"}>
           <button type="button" className="step-btn" onClick={backToList}>
             <span className="step-num">1</span>
-            Devices
+            AC's
           </button>
         </li>
 
-        <li className={view === "form" ? "active" : ""}>
+        <li className={view === "form" || view === "bulk" ? "active" : ""}>
           <button
             type="button"
             className="step-btn"
             onClick={() => (editingDevice ? null : openCreate())}
           >
             <span className="step-num">2</span>
-            {editingDevice ? "Edit Device" : "Add Device"}
+            {editingDevice ? "Edit AC's" : "Add AC's"}
           </button>
         </li>
       </ol>
@@ -7984,7 +9492,7 @@ function ACCreation() {
         <>
           <div className="admins-header">
             <div>
-              <h1>AC Devices</h1>
+              <h1>AC's</h1>
               <p>
                 Create devices independently and assign customer or branch
                 separately.
@@ -8328,6 +9836,22 @@ function ACCreation() {
             )}
           </div>
         </>
+      ) : view === "bulk" ? (
+        <BulkDeviceCreator
+          branches={branches}
+          branchesLoading={branchesLoading}
+          onCancel={backToList}
+          onFinished={async (createdCount) => {
+            await fetchDevices();
+            backToList();
+            if (createdCount > 0) {
+              showToast(
+                `${createdCount} AC device${createdCount === 1 ? "" : "s"} created and assigned to the selected branch${createdCount === 1 ? "" : "es"} successfully.`,
+                "success"
+              );
+            }
+          }}
+        />
       ) : (
         <div className="admins-panel">
           <div className="admins-panel-header">
@@ -8460,6 +9984,196 @@ function ACCreation() {
             </div>
 
             <details className="ac-comparison-section">
+              {/* AC MASTER DATABASE SELECTION */}
+              <div className="ac-master-picker">
+
+                <div className="ac-master-picker-header">
+                  <div>
+                    <h3>AC Master Database</h3>
+                    <p>
+                      Select the manufacturer and model to automatically
+                      retrieve AC specifications.
+                    </p>
+                  </div>
+
+                  <span className="ac-master-status">
+                    Master Data
+                  </span>
+                </div>
+
+                {acMasterError && (
+                  <div className="ac-master-error">
+                    {acMasterError}
+                  </div>
+                )}
+
+                <div className="ac-master-picker-grid">
+
+                  <label>
+                    AC Brand
+
+                    <select
+                      value={acMasterBrandId}
+                      disabled={acMasterBrandsLoading || saving}
+                      onChange={(event) => {
+                        const brandId = event.target.value;
+
+                        setAcMasterBrandId(brandId);
+                        setAcMasterModels([]);
+                        setAcMasterDetail(null);
+
+                        setForm((previous) => ({
+                          ...previous,
+                          master_model: "",
+                          manufacturer: "",
+                          model_number: "",
+                          ac_type: "",
+                          compressor_technology: "",
+                          rated_cooling_capacity_w: "",
+                          rated_input_power_w: "",
+                          iseer_rating: "",
+                          bee_star_rating: "",
+                          bee_label_year: "",
+                          annual_energy_consumption_kwh: "",
+                        }));
+                      }}
+                    >
+                      <option value="">
+                        {acMasterBrandsLoading
+                          ? "Loading brands..."
+                          : "Select AC Brand"}
+                      </option>
+
+                      {acMasterBrands.map((brand) => (
+                        <option key={brand.id} value={brand.id}>
+                          {brand.brand_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    AC Model
+
+                    <select
+                      value={form.master_model}
+                      disabled={
+                        !acMasterBrandId ||
+                        acMasterModelsLoading ||
+                        saving
+                      }
+                      onChange={(event) => {
+                        setForm((previous) => ({
+                          ...previous,
+                          master_model: event.target.value,
+                        }));
+                      }}
+                    >
+                      <option value="">
+                        {!acMasterBrandId
+                          ? "Select brand first"
+                          : acMasterModelsLoading
+                          ? "Loading models..."
+                          : "Select AC Model"}
+                      </option>
+
+                      {acMasterModels.map((model) => (
+                        <option key={model.id} value={model.id}>
+                          {model.model_number}
+                          {model.model_name
+                            ? ` — ${model.model_name}`
+                            : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                </div>
+
+                {acMasterDetailLoading && (
+                  <p className="ac-master-loading">
+                    Fetching AC specifications...
+                  </p>
+                )}
+
+                {acMasterDetail && !acMasterDetailLoading && (
+                  <div className="ac-master-detail">
+
+                    <h4>
+                      <span>✓</span> Model Specifications Retrieved
+                    </h4>
+
+                    <div className="ac-master-detail-grid">
+
+                      <div>
+                        <small>Brand</small>
+                        <strong>{acMasterDetail.brand_name || "-"}</strong>
+                      </div>
+
+                      <div>
+                        <small>Model Number</small>
+                        <strong>{acMasterDetail.model_number || "-"}</strong>
+                      </div>
+
+                      <div>
+                        <small>AC Type</small>
+                        <strong>{acMasterDetail.ac_type || "-"}</strong>
+                      </div>
+
+                      <div>
+                        <small>Capacity</small>
+                        <strong>
+                          {acMasterDetail.technical_specs?.capacity_ton ?? "-"} Ton
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Cooling Capacity</small>
+                        <strong>
+                          {acMasterDetail.technical_specs?.cooling_capacity_w ?? "-"} W
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Refrigerant</small>
+                        <strong>
+                          {acMasterDetail.technical_specs?.refrigerant || "-"}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Rated Input Power</small>
+                        <strong>
+                          {acMasterDetail.power_specs?.rated_input_power_w ?? "-"} W
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Rated Voltage</small>
+                        <strong>
+                          {acMasterDetail.power_specs?.rated_voltage_v ?? "-"} V
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Operating Current</small>
+                        <strong>
+                          {acMasterDetail.technical_specs?.operating_current_a ?? "-"} A
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Compressor</small>
+                        <strong>
+                          {acMasterDetail.technical_specs?.compressor_type || "-"}
+                        </strong>
+                      </div>
+
+                    </div>
+                  </div>
+                )}
+
+              </div>
               <summary>
                 <span>
                   <strong>AC Comparison Specifications</strong>

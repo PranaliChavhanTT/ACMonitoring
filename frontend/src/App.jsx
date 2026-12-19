@@ -20,7 +20,7 @@ const Locations = lazy(() => import("./Pages/Organization/Locations"));
 const ACCreation = lazy(() => import("./Pages/Organization/ACCreation"));
 
 const ACMasterDashboard = lazy(() =>
-  import("./Pages/Organization/ACMaster/ACMasterDashboard")
+  import("./Pages/SettingMasters/ACMasterDashboard")
 );
 const Trends = lazy(() => import("./Second_Person/Frontend/Trends"));
 const HierarchySiteCreation = lazy(() => import("./Pages/Organization/HierarchySiteCreation"));
@@ -110,8 +110,6 @@ export default function App() {
               </Page>
             }
           />
-
-
 
           <Route
             path="/org/locations"

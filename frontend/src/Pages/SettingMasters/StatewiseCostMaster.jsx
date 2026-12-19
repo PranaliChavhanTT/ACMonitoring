@@ -423,6 +423,7 @@ import {
   Save,
   X,
   RefreshCw,
+  ArrowLeft,
 } from "lucide-react";
 import "./StatewiseCostMaster.css";
 
@@ -656,15 +657,8 @@ function StatewiseCostMaster({ onBack }) {
 
   return (
     <div className="state-cost-container">
-
       <div className="state-cost-header">
         <div>
-          {onBack && (
-            <button className="cost-back-btn" onClick={onBack}>
-              ← Back to Settings
-            </button>
-          )}
-
           <h2>Statewise Current Cost Master</h2>
           <p>
             Configure and maintain electricity tariffs for

@@ -2122,6 +2122,18 @@ class ACDeviceSerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source="branch.customer.company", read_only=True, allow_null=True)
     assignment_status = serializers.SerializerMethodField()
 
+    master_model = serializers.PrimaryKeyRelatedField(
+        queryset=ACMasterModel.objects.filter(
+            is_active=True,
+            brand__is_active=True
+        ),
+        required=False,
+        allow_null=True
+    )
+
+    master_model_name = serializers.CharField( source="master_model.model_number", read_only=True, allow_null=True )
+    master_brand_name = serializers.CharField( source="master_model.brand.brand_name", read_only=True, allow_null=True )
+
     class Meta:
         model = ACDevice
         fields = [
@@ -2129,12 +2141,13 @@ class ACDeviceSerializer(serializers.ModelSerializer):
             "site_id", "site_name", "building_name", "floor_name", "room_name",
             "customer_id", "customer_name", "assignment_status",
             "status", "capacity_ton",
+            "master_model", "master_model_name", "master_brand_name",
             "manufacturer", "model_number", "ac_type", "compressor_technology",
             "rated_cooling_capacity_w", "rated_input_power_w", "iseer_rating",
             "bee_star_rating", "bee_label_year", "annual_energy_consumption_kwh",
             "installation_date", "last_maintenance_date", "assigned_by", "assigned_admin",
             "tpt_device_id", "tpt_sync_status", "tpt_sync_error", "created_at", "updated_at",
-            "is_simulated",
+            "is_simulated", 
         ]
         read_only_fields = [
             "id", "branch_id", "branch_name", "site_id", "site_name", "building_name", "floor_name", "room_name",

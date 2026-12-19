@@ -1,6 +1,7 @@
-
+/* StatewiseCosting.css */
 .state-cost-container {
-  padding: 24px;
+  /* padding: 24px; */
+  padding: 0;
   width: 100%;
   box-sizing: border-box;
 }
@@ -10,7 +11,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-bottom: 25px;
+  margin-bottom: 24px;
 }
 
 .state-cost-header h2 {
@@ -346,4 +347,162 @@
   .cost-summary-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================================================
+   COMMON SETTINGS PAGE DESIGN
+   ========================================================= */
+
+.state-cost-container {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+/* Main heading */
+.state-cost-header {
+  margin-bottom: 24px;
+}
+
+.state-cost-header h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #1e293b;
+}
+
+.state-cost-header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* Section headings */
+.cost-form-heading h3,
+.cost-table-heading h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Summary cards */
+.cost-summary-grid {
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.cost-summary-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.cost-summary-card span {
+  font-size: 12px;
+}
+
+.cost-summary-card strong {
+  font-size: 23px;
+}
+
+/* Main cards */
+.cost-form-card,
+.cost-table-card {
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.cost-form-card {
+  padding: 20px;
+}
+
+/* Form headings */
+.cost-form-heading,
+.cost-table-heading {
+  margin-bottom: 20px;
+}
+
+.cost-form-grid {
+  gap: 18px;
+}
+
+/* Labels and inputs */
+.cost-field {
+  gap: 7px;
+}
+
+.cost-field label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cost-field input,
+.cost-field select {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+/* Buttons */
+.cost-back-btn,
+.cost-add-btn,
+.cost-cancel-btn,
+.cost-refresh-btn {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Preserve compact save/cancel icon buttons */
+.cost-save-btn,
+.cost-cancel-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+/* Search */
+.cost-search {
+  height: 40px;
+  border-radius: 7px;
+}
+
+.cost-search input {
+  font-family: inherit;
+  font-size: 13px;
+}
+
+/* Tables */
+.cost-table th {
+  padding: 13px 14px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cost-table td {
+  padding: 14px;
+  font-size: 13px;
+}
+
+.cost-table td small {
+  font-size: 11px;
+}
+
+/* Error message */
+.cost-error-message {
+  border-radius: 8px;
+  font-size: 13px;
 }
