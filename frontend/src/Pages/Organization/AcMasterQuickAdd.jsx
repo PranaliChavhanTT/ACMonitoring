@@ -2,17 +2,6 @@ import React, { useMemo, useState } from "react";
 import { FiX, FiUpload, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
 import { uploadMasterFile } from "./acMasterApi";
 
-/**
- * Inline panel for adding a brand / model that is missing from the AC Master DB.
- *  - "Enter manually": a form with every master-data field. It is converted to a
- *    one-row CSV and sent through the same /ac-master/import/ endpoint the AC
- *    Master dashboard uses (preview → confirm), so backend validation is reused.
- *  - "Import file": upload an .xlsx / .csv, preview it, confirm.
- *
- * NOTE: the CSV column keys below (`key`) must match the headers the backend
- * importer expects. They follow the field names returned by /ac-master/models/.
- */
-
 const AC_TYPES = [
   "Split", "Window", "Cassette", "Tower",
   "Portable", "Ductable", "Floor Standing",
@@ -112,7 +101,7 @@ function PreviewTable({ preview }) {
   );
 }
 
-export default function AcMasterQuickAdd({
+function AcMasterQuickAdd({
   prefill,
   brands,
   findExistingModel, // async (brandName, modelNumber) => model | null
@@ -329,3 +318,5 @@ export default function AcMasterQuickAdd({
     </div>
   );
 }
+
+export default AcMasterQuickAdd;

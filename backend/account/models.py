@@ -1161,6 +1161,10 @@ class ACDevice(models.Model):
         related_name="ac_devices",
     )
     status = models.CharField(max_length=20, default="OFF")
+    # MQTT credentials associated with the AC device and provisioned in 3TP.
+    mqtt_client_id = models.CharField(max_length=128, blank=True, default="")
+    mqtt_username = models.CharField(max_length=128, blank=True, default="")
+    mqtt_password = models.CharField(max_length=256, blank=True, default="")
     capacity_ton = models.FloatField(null=True, blank=True)
 
     # AC product specifications used for anonymous cross-customer benchmarking.

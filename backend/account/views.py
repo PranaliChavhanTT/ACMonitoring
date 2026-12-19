@@ -9,6 +9,8 @@ import threading
 import traceback
 import hashlib
 import uuid
+import secrets
+import string
 from functools import lru_cache
 
 from django.core import serializers
@@ -3722,7 +3724,22 @@ def _local_device_row(device, cloud_item=None):
     cloud_item = cloud_item or {}
     site = device.site if device.site_id else None  # legacy fallback only
     branch = device.branch if device.branch_id else (site.branch if site and site.branch_id else None)
-    customer = branch.customer if branch and branch.customer_id else device_customer(device)
+    # customer = branch.customer if branch and branch.customer_id else device_customer(device)
+    customer = (
+        branch.customer
+        if branch and branch.customer_id
+        else None
+    )
+
+    if customer is None:
+        mapping = (
+            CustomerDeviceMapping.objects
+            .select_related("customer")
+            .filter(device=device, is_active=True)
+            .order_by("-updated_at")
+            .first()
+        )
+        customer = mapping.customer if mapping else device_customer(device)
     profile = cloud_item.get("deviceProfileId") or {}
 
     # Prefer the current direct ACDevice physical assignments. Older devices
@@ -7639,15 +7656,37 @@ def generate_mqtt_credentials():
     }
 
 
+
+class GenerateMQTTCredentialsView(APIView):
+    """Generate credentials for the AC creation form; persistence happens on create."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        field = str(request.data.get("field") or "").strip()
+        field_config = {
+            "clientid": ("client_id", 12),
+            "username": ("username", 12),
+            "password": ("password", 15),
+        }
+        if field not in field_config:
+            return Response(
+                {"detail": "field must be clientid, username, or password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        response_key, length = field_config[field]
+        chars = string.ascii_letters + string.digits
+        value = "".join(secrets.choice(chars) for _ in range(length))
+        return Response({"field": field, "value": value}, status=status.HTTP_200_OK)
+
+
 class DeviceCreateView(generics.CreateAPIView):
     serializer_class = ACDeviceSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
-        # Credentials are returned once to the creator; the current ACDevice
-        # schema has no MQTT credential columns, so do not imply they are stored
-        # in the local MySQL ACDevice row.
+        # Credentials are returned once to the creator and stored on ACDevice.
         response.data = {
             **dict(response.data),
             "mqtt_credentials": self.generated_mqtt_credentials,
@@ -7668,25 +7707,75 @@ class DeviceCreateView(generics.CreateAPIView):
         # CREATE LOCAL DEVICE FIRST
         # -----------------------------------------
 
-        self.generated_mqtt_credentials = generate_mqtt_credentials()
+        supplied_credentials = {
+            "client_id": str(self.request.data.get("clientid") or "").strip(),
+            "username": str(self.request.data.get("username") or "").strip(),
+            "password": str(self.request.data.get("password") or ""),
+        }
+
+        # Prefer the exact credentials generated and displayed by the frontend.
+        # Keep compatibility with older clients that do not send these fields.
+        if not all(supplied_credentials.values()):
+            supplied_credentials = generate_mqtt_credentials()
+
+        self.generated_mqtt_credentials = supplied_credentials
+
+        # -----------------------------------------
+        # GET AND VALIDATE SELECTED BRANCH
+        # -----------------------------------------
+
+        branch_id = str(
+            self.request.data.get("branch_id") or ""
+        ).strip()
+
+        if not branch_id:
+            raise DRFValidationError({
+                "branch_id": "Please select a branch before creating the AC."
+            })
+
+        branch = Branch.objects.select_related("customer").filter(
+            pk=branch_id,
+            is_active=True,
+        ).first()
+
+        if not branch:
+            raise DRFValidationError({
+                "branch_id": "Selected branch was not found or is inactive."
+            })
+
+        # Validate that the user can access the selected branch.
+        if not accessible_branches(user).filter(pk=branch.pk).exists():
+            raise DRFValidationError({
+                "branch_id": "You are not allowed to assign a device to this branch."
+            })
+
+        if not branch.customer_id:
+            raise DRFValidationError({
+                "branch_id": "The selected branch does not have a customer."
+            })
 
         serializer.save(
             assigned_by=user,
+            branch=branch,  # Important: use branch, not branch_id
             site=None,
+            mqtt_client_id=supplied_credentials["client_id"],
+            mqtt_username=supplied_credentials["username"],
+            mqtt_password=supplied_credentials["password"],
             tpt_sync_status="PENDING",
             tpt_sync_error=""
         )
 
         device = serializer.instance
 
-        # A device created by a customer / branch admin belongs to that
-        # customer from the start (saved locally, before touching 3TP).
-        if user.role != Role.ORG_SUPER_ADMIN and user.customer_id:
-            CustomerDeviceMapping.objects.update_or_create(
-                customer_id=user.customer_id,
-                device=device,
-                defaults={"is_active": True},
-            )
+        # -----------------------------------------
+        # CREATE CUSTOMER-DEVICE MAPPING
+        # -----------------------------------------
+
+        CustomerDeviceMapping.objects.update_or_create(
+            customer_id=branch.customer_id,
+            device=device,
+            defaults={"is_active": True},
+        )
 
         # -----------------------------------------
         # CREATE DEVICE IN 3TP
@@ -9426,9 +9515,9 @@ def assign_device_to_branch(request):
             return JsonResponse({"error": "The selected Room does not belong to the selected Floor."}, status=400)
         if floor_obj and building_obj and floor_obj.building_id != building_obj.pk:
             return JsonResponse({"error": "The selected Floor does not belong to the selected Building."}, status=400)
-
+        
         with transaction.atomic():
-
+            # Assign physical location
             device.branch = branch
             device.building = building_obj
             device.floor = floor_obj
@@ -9436,14 +9525,10 @@ def assign_device_to_branch(request):
             device.site = None
             device.assigned_by = user
 
-            # A branch admin assigning a device becomes its admin.
             if user.role == Role.BR_ADMIN:
                 device.assigned_admin = user
 
-            # Otherwise, preserve an existing device admin.
-            # If none exists, find a default admin from User.
             elif not device.assigned_admin_id:
-
                 default_admin = User.objects.filter(
                     customer_id=branch.customer_id,
                     role=Role.BR_ADMIN,
@@ -9460,40 +9545,47 @@ def assign_device_to_branch(request):
                 if default_admin:
                     device.assigned_admin = default_admin
 
-            # Save device assignment.
-            device.save(
-                update_fields=[
-                    "branch",
-                    "building",
-                    "floor",
-                    "room",
-                    "site",
-                    "assigned_by",
-                    "assigned_admin",
-                    "updated_at",
-                ]
+            # device.save()
+            # Save branch and physical location directly to the AC device.
+            ACDevice.objects.filter(pk=device.pk).update(
+                branch_id=branch.pk,
+                building_id=building_obj.pk if building_obj else None,
+                floor_id=floor_obj.pk if floor_obj else None,
+                room_id=room_obj.pk if room_obj else None,
+                site=None,
+                assigned_by=user,
+                assigned_admin=device.assigned_admin,
             )
 
-            # Retire any legacy site mapping.
-            SiteDeviceMapping.objects.filter(
-                device=device,
-                is_active=True
-            ).update(is_active=False)
+            # Reload the saved database record.
+            device.refresh_from_db()
 
-            # Deactivate mappings to other customers.
+            # Verify that the branch was actually saved.
+            if device.branch_id != branch.pk:
+                raise RuntimeError(
+                    f"Branch assignment was not saved for AC {device.ac_id}."
+                )
+
+            # Deactivate previous customer mappings
             CustomerDeviceMapping.objects.filter(
                 device=device,
-                is_active=True
+                is_active=True,
             ).exclude(
-                customer=branch.customer
+                customer_id=branch.customer_id
             ).update(is_active=False)
 
-            # Create or activate mapping for selected customer.
+            # Activate mapping for the selected branch's customer
             CustomerDeviceMapping.objects.update_or_create(
-                customer=branch.customer,
                 device=device,
+                customer_id=branch.customer_id,
                 defaults={"is_active": True},
             )
+
+            # Remove old site mapping
+            SiteDeviceMapping.objects.filter(
+                device=device,
+                is_active=True,
+            ).update(is_active=False)
 
         # --------------------------------------------------
         # 5. Update device location map
@@ -9687,6 +9779,7 @@ def assign_device_to_branch(request):
                 ),
                 "data": {
                     "device_id": str(device.pk),
+                    
                     "tpt_device_id": device.tpt_device_id or "",
                     "ac_id": device.ac_id,
                     "branch_id": str(branch.pk),
@@ -9713,6 +9806,8 @@ def assign_device_to_branch(request):
             },
             status=500
         )
+    
+    # await fetchDevices({ silent: false });
 
 
 @api_view(["GET"])
@@ -10019,7 +10114,27 @@ def ac_device_info(request):
     )
     site = device.site if device.site_id else None
     floor = site.floor if site and site.floor_id else None
-    customer = branch.customer if branch and branch.customer_id else device_customer(device)
+    # customer = branch.customer if branch and branch.customer_id else device_customer(device)
+    customer = (
+        branch.customer
+        if branch and branch.customer_id
+        else None
+    )
+
+    if customer is None:
+        active_mapping = (
+            CustomerDeviceMapping.objects
+            .select_related("customer")
+            .filter(device=device, is_active=True)
+            .order_by("-updated_at")
+            .first()
+        )
+
+        if active_mapping:
+            customer = active_mapping.customer
+
+    if customer is None:
+        customer = device_customer(device)
 
     return Response({
         "id": str(device.pk),
