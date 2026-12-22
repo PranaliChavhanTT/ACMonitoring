@@ -587,7 +587,7 @@ function Org_Dashboard() {
                 signal: controller.signal,
             });
 
-            if (response.status === 401) throw new Error("401 Unauthorized. Please login again.");
+            if (response.status === 401) throw new Error("Session expired. Please login again.");
             if (!response.ok) throw new Error(`AC data request failed (${response.status})`);
 
             const result = await response.json();

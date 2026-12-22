@@ -399,7 +399,7 @@ function Trends() {
             });
 
             if (response.status === 401) {
-                throw new Error("401 Unauthorized. Please login again.");
+                throw new Error("Session expired. Please login again.");
             }
 
             if (!response.ok) {

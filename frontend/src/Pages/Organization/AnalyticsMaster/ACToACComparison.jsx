@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { GitCompareArrows, RefreshCw } from "lucide-react";
 import "./ACToACComparison.css";
+import PageLoader from "../../Layout/PageLoader";
 
 const API_ROOT = (import.meta.env.VITE_API_BASE_URL ||
   `http://${window.location.hostname}:8000/api`).replace(/\/$/, "");
@@ -46,6 +47,7 @@ const display = (value, suffix = "") =>
 export default function ACToACComparison() {
   const now = new Date();
   const [devices, setDevices] = useState([]);
+  const [devicesLoading, setDevicesLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState([]);
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -60,16 +62,56 @@ export default function ACToACComparison() {
     } : {}) };
   }, []);
 
+  // useEffect(() => {
+  //   let alive = true;
+  //   fetch(`${API_ROOT}/analytics/ac-to-ac/`, { headers })
+  //     .then(async (response) => {
+  //       const data = await response.json();
+  //       if (!response.ok) throw new Error(data?.message || "Unable to load AC devices.");
+  //       if (alive) setDevices(data.devices || []);
+  //     })
+  //     .catch((err) => { if (alive) setError(err.message); });
+  //   return () => { alive = false; };
+  // }, [headers]);
+
   useEffect(() => {
     let alive = true;
-    fetch(`${API_ROOT}/analytics/ac-to-ac/`, { headers })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data?.message || "Unable to load AC devices.");
-        if (alive) setDevices(data.devices || []);
-      })
-      .catch((err) => { if (alive) setError(err.message); });
-    return () => { alive = false; };
+
+    const loadDevices = async () => {
+      setDevicesLoading(true);
+      setError("");
+
+      try {
+        const response = await fetch(
+          `${API_ROOT}/analytics/ac-to-ac/`,
+          { headers, cache: "no-store" }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data?.message || "Unable to load AC devices."
+          );
+        }
+
+        if (alive) {
+          setDevices(Array.isArray(data.devices) ? data.devices : []);
+        }
+      } catch (err) {
+        if (alive) {
+          setError(err.message || "Unable to load AC devices.");
+        }
+      } finally {
+        if (alive) setDevicesLoading(false);
+      }
+    };
+
+    loadDevices();
+
+    return () => {
+      alive = false;
+    };
   }, [headers]);
 
   const toggleDevice = (id) => {
@@ -102,6 +144,10 @@ export default function ACToACComparison() {
       setLoading(false);
     }
   };
+
+  if (devicesLoading) {
+    return <PageLoader card text="Loading AC devices…" />;
+  }
 
   return (
     <section className="ac2ac-panel">

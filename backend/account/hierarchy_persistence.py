@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from .models import (
-    Customer,
+    Customer, Country,
     State, District, Taluka, City,
     Zone, Circle, Region, Division,
     Branch, Building, Floor, Room, HierarchyType, zonal_branch_parent_level,
@@ -102,10 +102,25 @@ def persist_customer_branch_floor(customer, body, hierarchy, location_type):
             raise ValidationError("Zone and branch name are required.")
 
         levels = (customer.zonal_hierarchy_config or {}).get("levels", ["zone", "circle", "branch", "floor"])
-        zone, _ = Zone.objects.get_or_create(
-            customer=customer, name=zone_name,
-            defaults={"code": _code("ZN")},
+        # Default country for newly created Zonal hierarchy records: India
+        india, _ = Country.objects.get_or_create(
+            code="IND",
+            defaults={"name": "India"},
         )
+
+        zone, created = Zone.objects.get_or_create(
+            customer=customer,
+            name=zone_name,
+            defaults={
+                "code": _code("ZN"),
+                "country": india,
+            },
+        )
+
+        # Repair an existing Zone if its country was never assigned.
+        if zone.country_id is None:
+            zone.country = india
+            zone.save(update_fields=["country"])
 
         circle = None
         region = None

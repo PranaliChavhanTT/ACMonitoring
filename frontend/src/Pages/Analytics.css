@@ -1502,3 +1502,96 @@
     font-size: 13px;
     line-height: 1.5;
 }
+
+
+/* =====================================================
+   GLOBAL ANALYTICS TABLE SCROLLBARS
+   Applies to all tables inside Analytics page
+   ===================================================== */
+
+.analytics-page .ac-spec-table-wrap,
+.analytics-page .ac-health-table-wrap,
+.analytics-page .ac-benchmark-spec-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 450px;
+  overflow-x: auto;
+  overflow-y: auto;
+  position: relative;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Preserve table width and enable horizontal scrolling */
+.analytics-page .ac-spec-table,
+.analytics-page .ac-health-table,
+.analytics-page .ac-benchmark-spec-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Keep table headers visible during vertical scrolling */
+.analytics-page .ac-spec-table thead th,
+.analytics-page .ac-health-table thead th,
+.analytics-page .ac-benchmark-spec-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #f1f5f9;
+}
+
+/* Keep the first specification column visible horizontally */
+.analytics-page .ac-spec-table .ac-spec-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #f8fafc;
+}
+
+.analytics-page .ac-spec-table thead .ac-spec-sticky-col {
+  z-index: 7;
+}
+
+/* Chrome, Edge and Safari scrollbar */
+.analytics-page .ac-spec-table-wrap::-webkit-scrollbar,
+.analytics-page .ac-health-table-wrap::-webkit-scrollbar,
+.analytics-page .ac-benchmark-spec-table-wrap::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.analytics-page .ac-spec-table-wrap::-webkit-scrollbar-track,
+.analytics-page .ac-health-table-wrap::-webkit-scrollbar-track,
+.analytics-page .ac-benchmark-spec-table-wrap::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+
+.analytics-page .ac-spec-table-wrap::-webkit-scrollbar-thumb,
+.analytics-page .ac-health-table-wrap::-webkit-scrollbar-thumb,
+.analytics-page .ac-benchmark-spec-table-wrap::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 8px;
+  border: 2px solid #f1f5f9;
+}
+
+.analytics-page .ac-spec-table-wrap::-webkit-scrollbar-thumb:hover,
+.analytics-page .ac-health-table-wrap::-webkit-scrollbar-thumb:hover,
+.analytics-page .ac-benchmark-spec-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+@media (max-width: 768px) {
+  .analytics-page .ac-spec-table-wrap,
+  .analytics-page .ac-health-table-wrap,
+  .analytics-page .ac-benchmark-spec-table-wrap {
+    max-height: 380px;
+  }
+}

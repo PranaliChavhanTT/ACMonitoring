@@ -3,7 +3,7 @@
   gap: 12px;
   list-style: none;
   padding: 0;
-  margin: 0 0 24px;
+  margin: 0 0 16px;
 }
 
 .admins-stepper li {
@@ -433,8 +433,9 @@
 }
 
 
-.assignment-unassigned {
-  color: #dc2626;
+.brand-model-content .brand-name.assignment-unassigned,
+.brand-model-content .model-name.assignment-unassigned {
+  color: #dc2626 !important;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1121,3 +1122,91 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+
+/* Shared page-table scrolling: Customer / Engineer / Admin / AC Branch */
+.admins-table-card,
+.admins-panel .admins-table-wrap,
+.sites-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 440px;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-gutter: stable;
+}
+
+.admins-table-card::-webkit-scrollbar,
+.admins-panel .admins-table-wrap::-webkit-scrollbar,
+.sites-table-wrap::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.admins-table-card::-webkit-scrollbar-thumb,
+.admins-panel .admins-table-wrap::-webkit-scrollbar-thumb,
+.sites-table-wrap::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.admins-table-card::-webkit-scrollbar-thumb:hover,
+.admins-panel .admins-table-wrap::-webkit-scrollbar-thumb:hover,
+.sites-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.admins-table-card .admins-table thead th,
+.admins-panel .admins-table-wrap .admins-table thead th,
+.sites-table-wrap .sites-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f8fafc;
+}
+
+.admins-table-card .admins-table,
+.admins-panel .admins-table-wrap .admins-table,
+.sites-table-wrap .sites-table {
+  min-width: 1000px;
+}
+
+@media (max-width: 768px) {
+  .admins-table-card,
+  .admins-panel .admins-table-wrap,
+  .sites-table-wrap {
+    max-height: 360px;
+  }
+}
+
+.brand-model-cell {
+  min-width: 230px;
+  vertical-align: middle;
+}
+
+.brand-model-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.brand-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.model-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.4;
+  letter-spacing: 0.1px;
+}
+

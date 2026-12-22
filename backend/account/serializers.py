@@ -2134,6 +2134,14 @@ class ACDeviceSerializer(serializers.ModelSerializer):
     master_model_name = serializers.CharField( source="master_model.model_number", read_only=True, allow_null=True )
     master_brand_name = serializers.CharField( source="master_model.brand.brand_name", read_only=True, allow_null=True )
 
+    master_model_details = serializers.SerializerMethodField()
+
+    def get_master_model_details(self, obj):
+        if not obj.master_model_id:
+            return None
+
+        return ACMasterModelSerializer(obj.master_model).data
+
     class Meta:
         model = ACDevice
         fields = [
@@ -2141,7 +2149,7 @@ class ACDeviceSerializer(serializers.ModelSerializer):
             "site_id", "site_name", "building_name", "floor_name", "room_name",
             "customer_id", "customer_name", "assignment_status",
             "status", "capacity_ton",
-            "master_model", "master_model_name", "master_brand_name",
+            "master_model", "master_model_name", "master_brand_name", "master_model_details",
             "manufacturer", "model_number", "ac_type", "compressor_technology",
             "rated_cooling_capacity_w", "rated_input_power_w", "iseer_rating",
             "bee_star_rating", "bee_label_year", "annual_energy_consumption_kwh",
@@ -2160,6 +2168,82 @@ class ACDeviceSerializer(serializers.ModelSerializer):
         return "ASSIGNED" if obj.branch_id else "UNASSIGNED"
 
     def validate(self, attrs):
+                # --------------------------------------------------
+        # SYNC INSTALLED AC WITH AC MASTER DATABASE
+        # --------------------------------------------------
+
+        master_model = attrs.get(
+            "master_model",
+            getattr(self.instance, "master_model", None)
+        )
+
+        if master_model:
+            technical = getattr(
+                master_model, "technical_specs", None
+            )
+
+            power = getattr(
+                master_model, "power_specs", None
+            )
+
+            latest_label = (
+                master_model.label_history
+                .order_by("-label_year")
+                .first()
+            )
+
+            # Brand and model information
+            attrs["manufacturer"] = (
+                master_model.brand.manufacturer_name
+                or master_model.brand.brand_name
+            )
+
+            attrs["model_number"] = master_model.model_number
+            attrs["ac_type"] = master_model.ac_type
+
+            # Technical specifications
+            attrs["capacity_ton"] = (
+                technical.capacity_ton if technical else None
+            )
+
+            attrs["rated_cooling_capacity_w"] = (
+                technical.cooling_capacity_w if technical else None
+            )
+
+            attrs["compressor_technology"] = (
+                (technical.compressor_technology
+                 or technical.compressor_type)
+                if technical else ""
+            )
+
+            if not attrs["compressor_technology"]:
+                if master_model.inverter_technology is True:
+                    attrs["compressor_technology"] = "INVERTER"
+                elif master_model.inverter_technology is False:
+                    attrs["compressor_technology"] = "NON_INVERTER"
+
+            # Power specifications
+            attrs["rated_input_power_w"] = (
+                power.rated_input_power_w if power else None
+            )
+
+            # Efficiency and BEE information
+            attrs["iseer_rating"] = (
+                latest_label.iseer_rating if latest_label else None
+            )
+
+            attrs["bee_star_rating"] = (
+                latest_label.star_rating if latest_label else None
+            )
+
+            attrs["bee_label_year"] = (
+                latest_label.label_year if latest_label else None
+            )
+
+            attrs["annual_energy_consumption_kwh"] = (
+                latest_label.annual_energy_consumption_kwh
+                if latest_label else None
+            )
         branch = attrs.get("branch", getattr(self.instance, "branch", None))
         request = self.context.get("request")
         user = getattr(request, "user", None)

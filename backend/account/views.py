@@ -3657,7 +3657,6 @@ def fetch_3tp_devices(request):
         lambda: _fetch_3tp_devices_uncached(request),
     )
 
-
 def _fetch_3tp_devices_uncached(request):
     devices = []
     page = 0
@@ -3699,7 +3698,6 @@ def _fetch_3tp_devices_uncached(request):
 
     return devices
 
-
 _DEVICE_SELECT = (
     # Current direct device assignments
     "branch",
@@ -3718,13 +3716,116 @@ _DEVICE_SELECT = (
     "site__room",
 )
 
+# def _local_device_row(device, cloud_item=None):
+#     """One /devices/ row for a local ACDevice (customer comes from the mapping)."""
+#     cloud_item = cloud_item or {}
+#     site = device.site if device.site_id else None  # legacy fallback only
+#     branch = device.branch if device.branch_id else (site.branch if site and site.branch_id else None)
+#     # customer = branch.customer if branch and branch.customer_id else device_customer(device)
+#     customer = (
+#         branch.customer
+#         if branch and branch.customer_id
+#         else None
+#     )
+
+#     if customer is None:
+#         mapping = (
+#             CustomerDeviceMapping.objects
+#             .select_related("customer")
+#             .filter(device=device, is_active=True)
+#             .order_by("-updated_at")
+#             .first()
+#         )
+#         customer = mapping.customer if mapping else device_customer(device)
+#     profile = cloud_item.get("deviceProfileId") or {}
+
+#     # Prefer the current direct ACDevice physical assignments. Older devices
+#     # may still have their location stored through Site, so retain that fallback.
+#     floor = device.floor if device.floor_id else (site.floor if site and site.floor_id else None)
+#     building = device.building if device.building_id else (site.building if site and getattr(site, "building_id", None) else None)
+#     if building is None and floor is not None and floor.building_id:
+#         building = floor.building
+#     room = device.room if device.room_id else (site.room if site and getattr(site, "room_id", None) else None)
+
+#     return {
+#         "id": str(device.tpt_device_id or device.pk),
+#         "local_device_id": str(device.pk),
+#         "tpt_device_id": device.tpt_device_id or "",
+#         "ac_id": device.ac_id,
+#         "device_name": device.device_name,
+#         "label": cloud_item.get("label") or device.device_name,
+#         "device_profile_id": profile.get("id") if isinstance(profile, dict) else "",
+#         "site_id": str(site.pk) if site else "",
+#         "site_name": site.name if site else "",
+#         "site_code": site.code if site else "",
+#         "branch_id": str(branch.pk) if branch else "",
+#         "branch_name": branch.name if branch else "",
+#         "customer_id": str(customer.pk) if customer else "",
+#         "customer_name": customer.company if customer else "",
+#         "tpt_customer_id": (customer.tpt_customer_id or "") if customer else "",
+#         "assigned_admin": str(device.assigned_admin_id or ""),
+#         "assigned_admin_name": device.assigned_admin.name if device.assigned_admin_id else "",
+#         "assigned_admin_email": device.assigned_admin.email if device.assigned_admin_id else "",
+#         "building_id": str(building.pk) if building else "",
+#         "building_name": building.name if building else "",
+#         "floor_id": str(floor.pk) if floor else "",
+#         "floor_name": floor.name if floor else "",
+#         "room_id": str(room.pk) if room else "",
+#         "room_name": room.name if room else "",
+
+#         # AC Master details
+#         "manufacturer": device.manufacturer or "",
+#         "model_number": device.model_number or "",
+#         "master_model_id": str(device.master_model_id or ""),
+#         "ac_type": device.ac_type or "",
+#         "compressor_technology": device.compressor_technology or "",
+
+#         "physical_location": " › ".join(
+#             value for value in (
+#                 building.name if building else "",
+#                 floor.name if floor else "",
+#                 room.name if room else "",
+#             ) if value
+#         ),
+#         "status": "ASSIGNED" if branch else "UNASSIGNED",
+#         "local_sync_status": device.tpt_sync_status,
+#         "local_sync_error": device.tpt_sync_error,
+#         # Device details shown in the AC table and the edit form.
+#         "capacity_ton": device.capacity_ton,
+#         "installation_date": device.installation_date.isoformat() if device.installation_date else "",
+#         "last_maintenance_date": device.last_maintenance_date.isoformat() if device.last_maintenance_date else "",
+#         # "status" above is the ASSIGNED/UNASSIGNED state; this is the device's own ON/OFF.
+#         "device_status": device.status or "OFF",
+#     }
+
 
 def _local_device_row(device, cloud_item=None):
-    """One /devices/ row for a local ACDevice (customer comes from the mapping)."""
+    """
+    Build one /devices/ API response row for a local ACDevice.
+
+    Includes:
+    - Customer and branch assignment
+    - Physical hierarchy
+    - AC Master brand and model details
+    - Device and synchronization details
+    """
+
     cloud_item = cloud_item or {}
-    site = device.site if device.site_id else None  # legacy fallback only
-    branch = device.branch if device.branch_id else (site.branch if site and site.branch_id else None)
-    # customer = branch.customer if branch and branch.customer_id else device_customer(device)
+
+    # ---------------------------------------------------------
+    # 1. Site and branch
+    # ---------------------------------------------------------
+    site = device.site if device.site_id else None
+
+    branch = (
+        device.branch
+        if device.branch_id
+        else (site.branch if site and site.branch_id else None)
+    )
+
+    # ---------------------------------------------------------
+    # 2. Customer mapping
+    # ---------------------------------------------------------
     customer = (
         branch.customer
         if branch and branch.customer_id
@@ -3739,57 +3840,198 @@ def _local_device_row(device, cloud_item=None):
             .order_by("-updated_at")
             .first()
         )
+
         customer = mapping.customer if mapping else device_customer(device)
+
+    # ---------------------------------------------------------
+    # 3. Cloud device profile
+    # ---------------------------------------------------------
     profile = cloud_item.get("deviceProfileId") or {}
 
-    # Prefer the current direct ACDevice physical assignments. Older devices
-    # may still have their location stored through Site, so retain that fallback.
-    floor = device.floor if device.floor_id else (site.floor if site and site.floor_id else None)
-    building = device.building if device.building_id else (site.building if site and getattr(site, "building_id", None) else None)
+    # ---------------------------------------------------------
+    # 4. Physical hierarchy
+    # ---------------------------------------------------------
+    floor = (
+        device.floor
+        if device.floor_id
+        else (site.floor if site and site.floor_id else None)
+    )
+
+    building = (
+        device.building
+        if device.building_id
+        else (
+            site.building
+            if site and getattr(site, "building_id", None)
+            else None
+        )
+    )
+
     if building is None and floor is not None and floor.building_id:
         building = floor.building
-    room = device.room if device.room_id else (site.room if site and getattr(site, "room_id", None) else None)
 
+    room = (
+        device.room
+        if device.room_id
+        else (
+            site.room
+            if site and getattr(site, "room_id", None)
+            else None
+        )
+    )
+
+    # ---------------------------------------------------------
+    # 5. AC Master Brand and Model
+    # ---------------------------------------------------------
+    master_model = (
+        device.master_model
+        if device.master_model_id
+        else None
+    )
+
+    master_brand = (
+        master_model.brand
+        if master_model
+        else None
+    )
+
+    brand_name = (
+        master_brand.brand_name
+        if master_brand
+        else (device.manufacturer or "")
+    )
+
+    model_number = (
+        master_model.model_number
+        if master_model
+        else (device.model_number or "")
+    )
+
+    model_name = (
+        master_model.model_name
+        if master_model and master_model.model_name
+        else model_number
+    )
+
+    ac_type = (
+        master_model.ac_type
+        if master_model
+        else (device.ac_type or "")
+    )
+
+    # ---------------------------------------------------------
+    # 6. API response
+    # ---------------------------------------------------------
     return {
+        # Device identification
         "id": str(device.tpt_device_id or device.pk),
         "local_device_id": str(device.pk),
         "tpt_device_id": device.tpt_device_id or "",
         "ac_id": device.ac_id,
         "device_name": device.device_name,
         "label": cloud_item.get("label") or device.device_name,
-        "device_profile_id": profile.get("id") if isinstance(profile, dict) else "",
+
+        # Cloud profile
+        "device_profile_id": (
+            profile.get("id")
+            if isinstance(profile, dict)
+            else ""
+        ),
+
+        # Site
         "site_id": str(site.pk) if site else "",
         "site_name": site.name if site else "",
         "site_code": site.code if site else "",
+
+        # Branch
         "branch_id": str(branch.pk) if branch else "",
         "branch_name": branch.name if branch else "",
+
+        # Customer
         "customer_id": str(customer.pk) if customer else "",
         "customer_name": customer.company if customer else "",
-        "tpt_customer_id": (customer.tpt_customer_id or "") if customer else "",
+        "tpt_customer_id": (
+            customer.tpt_customer_id or ""
+            if customer
+            else ""
+        ),
+
+        # Assigned admin
         "assigned_admin": str(device.assigned_admin_id or ""),
-        "assigned_admin_name": device.assigned_admin.name if device.assigned_admin_id else "",
-        "assigned_admin_email": device.assigned_admin.email if device.assigned_admin_id else "",
+        "assigned_admin_name": (
+            device.assigned_admin.name
+            if device.assigned_admin_id
+            else ""
+        ),
+        "assigned_admin_email": (
+            device.assigned_admin.email
+            if device.assigned_admin_id
+            else ""
+        ),
+
+        # Physical hierarchy
         "building_id": str(building.pk) if building else "",
         "building_name": building.name if building else "",
         "floor_id": str(floor.pk) if floor else "",
         "floor_name": floor.name if floor else "",
         "room_id": str(room.pk) if room else "",
         "room_name": room.name if room else "",
+
         "physical_location": " › ".join(
-            value for value in (
+            value
+            for value in (
                 building.name if building else "",
                 floor.name if floor else "",
                 room.name if room else "",
-            ) if value
+            )
+            if value
         ),
+
+        # -----------------------------------------------------
+        # AC Master details
+        # -----------------------------------------------------
+        "master_model_id": (
+            str(device.master_model_id)
+            if device.master_model_id
+            else ""
+        ),
+
+        "brand_name": brand_name,
+        "manufacturer": brand_name,
+
+        "model_number": model_number,
+        "model_name": model_name,
+
+        "ac_type": ac_type,
+
+        "compressor_technology": (
+            device.compressor_technology or ""
+        ),
+
+        # Device specifications
+        "capacity_ton": device.capacity_ton,
+
+        # Assignment status
         "status": "ASSIGNED" if branch else "UNASSIGNED",
+
+        # Synchronization
         "local_sync_status": device.tpt_sync_status,
         "local_sync_error": device.tpt_sync_error,
-        # Device details shown in the AC table and the edit form.
-        "capacity_ton": device.capacity_ton,
-        "installation_date": device.installation_date.isoformat() if device.installation_date else "",
-        "last_maintenance_date": device.last_maintenance_date.isoformat() if device.last_maintenance_date else "",
-        # "status" above is the ASSIGNED/UNASSIGNED state; this is the device's own ON/OFF.
+
+        # Device dates
+        "installation_date": (
+            device.installation_date.isoformat()
+            if device.installation_date
+            else ""
+        ),
+
+        "last_maintenance_date": (
+            device.last_maintenance_date.isoformat()
+            if device.last_maintenance_date
+            else ""
+        ),
+
+        # Device ON/OFF status
         "device_status": device.status or "OFF",
     }
 
@@ -3823,8 +4065,28 @@ def get_3tp_devices(request):
     # order_by("pk") + setdefault keeps the old ".first()" behaviour when two
     # local rows share a tpt_device_id.
     _cloud_ids = [i for i in (_id_of(d) for d in cloud_devices) if i]
+
+    # Initialize the lookup before processing cloud devices.
     local_by_tpt_id = {}
+
+    # Fetch local AC records in batches of 500.
     for _start in range(0, len(_cloud_ids), 500):
+        _batch_ids = _cloud_ids[_start:_start + 500]
+
+        for _dev in (
+            ACDevice.objects
+            .select_related(
+                *_DEVICE_SELECT,
+                "master_model",
+                "master_model__brand",
+            )
+            .filter(tpt_device_id__in=_batch_ids)
+            .order_by("pk")
+        ):
+            local_by_tpt_id.setdefault(
+                str(_dev.tpt_device_id),
+                _dev,
+            )
         for _dev in (
             ACDevice.objects
             .select_related(*_DEVICE_SELECT)
@@ -7834,7 +8096,20 @@ class DeviceDetailView(generics.RetrieveUpdateDestroyAPIView):
     lookup_field = "pk"
 
     def get_queryset(self):
-        return accessible_devices(self.request.user)
+        return (
+            accessible_devices(self.request.user)
+            .select_related(
+                "master_model",
+                "master_model__brand",
+                "master_model__technical_specs",
+                "master_model__power_specs",
+            )
+            .prefetch_related(
+                "master_model__operating_modes",
+                "master_model__label_history",
+                "master_model__sources",
+            )
+        )
 
     def perform_update(self, serializer):
         device = serializer.save()
