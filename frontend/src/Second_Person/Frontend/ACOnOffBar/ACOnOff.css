@@ -1,0 +1,149 @@
+/* AC ON/OFF: a plain horizontal timing bar. */
+.ac-onoff-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 18px 12px;
+  margin-bottom: 18px;
+}
+.ac-onoff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.ac-onoff-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1e293b;
+}
+.ac-onoff-title span {
+  margin-left: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #94a3b8;
+}
+.ac-onoff-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ac-onoff-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.ac-onoff-legend .on { color: #15803d; }
+.ac-onoff-legend .on i { background: #16a34a; }
+.ac-onoff-legend .off { color: #64748b; }
+.ac-onoff-legend .off i { background: #e5e7eb; }
+
+.ac-onoff-bar {
+  position: relative;
+  padding: 3px;
+  height: 30px;
+  background: #e5e7eb;   /* OFF */
+  border-radius: 1px;
+  overflow: hidden;
+}
+.ac-onoff-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #16a34a;   /* ON */
+  cursor: default;
+}
+.ac-onoff-axis {
+  position: relative;
+  height: 12px;
+  margin-top: 2px;
+  font-size: 10px;
+  color: #64748b;
+}
+.ac-onoff-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ac-onoff-axis span:first-child { transform: none; }
+.ac-onoff-message {
+  padding: 10px 0;
+  font-size: 12px;
+  color: #64748b;
+}
+.ac-onoff-message.error { color: #b45309; }
+.ac-onoff-foot {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* ------------------------------------------------------------------
+   Trends toolbar: four fixed-ratio columns.
+     1  Dashboard time range
+     2  Aggregation
+     3  AC ON/OFF bar
+     4  Status (online pill, relay, last updated)
+   Each column keeps its share of the width, so a change in one (a longer
+   date, a wider legend, the relay switch appearing) no longer pushes the
+   others around. Change the ratios in --toolbar-cols to re-balance.
+   ------------------------------------------------------------------ */
+@media (min-width: 1100px) {
+  .trends-toolbar {
+    --toolbar-cols: minmax(0, 3.4fr) minmax(0, 2.6fr) minmax(0, 3.2fr) minmax(0, 2.2fr);
+    display: grid;
+    grid-template-columns: var(--toolbar-cols);
+    column-gap: 10px;
+    align-items: end;
+  }
+  .trends-toolbar > .trends-control,
+  .trends-toolbar > .trends-control select,
+  .trends-toolbar > .trends-control .trends-time-range-display {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .trends-toolbar > .trends-toolbar-right {
+    margin-left: 0;
+    justify-self: end;
+    min-width: 0;
+  }
+}
+
+/* The ON/OFF card fills its own column. */
+.trends-toolbar > .ac-onoff-card.ac-onoff-card {
+  flex: 1 1 280px;      /* only used when the toolbar falls back to flex (< 1100px) */
+  min-width: 0;
+  max-width: none;
+  align-self: end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* title on one line, legend on one line underneath */
+.trends-toolbar > .ac-onoff-card .ac-onoff-head {
+  display: block;
+  margin-bottom: 1px;
+}
+.trends-toolbar > .ac-onoff-card .ac-onoff-title {
+  font-size: 11px;
+  white-space: nowrap;
+  margin-bottom: 1px;
+}
+.trends-toolbar > .ac-onoff-card .ac-onoff-legend {
+  font-size: 11px;
+  gap: 10px;
+  white-space: nowrap;
+}
+.trends-toolbar > .ac-onoff-card .ac-onoff-bar { height: 16px; }
+.trends-toolbar > .ac-onoff-card .ac-onoff-axis { overflow: hidden; }

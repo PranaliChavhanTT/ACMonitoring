@@ -1,0 +1,251 @@
+/* ==========================================================================
+   Building3D (B3D)
+   --------------------------------------------------------------------------
+   Uses the same theme variables, radii, type sizes and fallbacks as
+   FloorPlanWidget.css.
+
+   CONTENTS
+   1.  Root layout
+   2.  Building artwork (SVG)
+   3.  Info panel
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. Root layout
+   ========================================================================== */
+
+.b3d {
+  display: grid;
+
+  /* Two columns only when the widget is wide enough; otherwise the
+     panel stacks under the building. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+
+  gap: 13px;
+  align-items: stretch;
+  margin-bottom: 13px;
+  color: var(--text-color, #172033);
+}
+
+.b3d > * {
+  min-width: 0;
+}
+
+.b3d__visual {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--subtle-bg, #f8fafc);
+}
+
+.b3d__visual svg {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  max-height: 300px;
+  height: auto;
+}
+
+
+/* ==========================================================================
+   2. Building artwork (SVG)
+   ========================================================================== */
+
+/* Slabs ---------------------------------------------------------------- */
+
+.b3d__slab {
+  fill: #dde3ec;
+  stroke: #f4f6fa;
+  stroke-width: 1.5;
+}
+
+.b3d__slab--r {
+  fill: #c9d1de;
+}
+
+/* Glow behind present floors ------------------------------------------- */
+
+.b3d__glow {
+  fill: rgba(74, 222, 128, .7);
+}
+
+.b3d__glow--r {
+  fill: rgba(74, 222, 128, .78);
+}
+
+/* Floor labels --------------------------------------------------------- */
+
+.b3d__flabel {
+  fill: #1e293b;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.b3d__band.is-present .b3d__flabel {
+  fill: #064e2c;
+}
+
+/* Current-floor outline ------------------------------------------------ */
+
+.b3d__current {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* Hover highlight ------------------------------------------------------ */
+
+.b3d__band:hover .b3d__slab {
+  stroke: #2563eb;
+}
+
+/* Building name -------------------------------------------------------- */
+
+.b3d__name {
+  font-family: inherit;
+  letter-spacing: .3px;
+}
+
+
+/* ==========================================================================
+   3. Info panel
+   ========================================================================== */
+
+.b3d__panel {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 11px;
+  background: var(--card-bg, #fff);
+}
+
+.b3d__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Stats block ---------------------------------------------------------- */
+
+.b3d__stats {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: var(--subtle-bg, #f8fafc);
+  font-size: 13px;
+}
+
+.b3d__stats > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #2563eb;
+}
+
+.b3d__stats span {
+  color: inherit;
+  font-weight: 650;
+}
+
+.b3d__stats span,
+.b3d__stats b {
+  color: var(--text-color, #172033);
+}
+
+.b3d__stats b {
+  font-weight: 700;
+}
+
+/* Section sub-heading -------------------------------------------------- */
+
+.b3d__sub {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Status rows ---------------------------------------------------------- */
+
+.b3d__row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.b3d__row > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.b3d__row strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.b3d__row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted-color, #64748b);
+  overflow-wrap: anywhere;
+}
+
+/* Status swatches ------------------------------------------------------ */
+
+.b3d__sw {
+  flex: none;
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.b3d__sw.is-present {
+  background: #86efac;
+  box-shadow: 0 0 8px rgba(74, 222, 128, .6);
+}
+
+.b3d__sw.is-nodata {
+  background: #e5e7eb;
+}
+
+.b3d__sw.is-current {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: transparent;
+  border: 2px solid #2563eb;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+
+/* AC pill -------------------------------------------------------------- */
+
+.b3d__pill {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Notes ---------------------------------------------------------------- */
+
+.b3d__current-note,
+.b3d__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-color, #64748b);
+}

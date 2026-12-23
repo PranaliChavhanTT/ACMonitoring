@@ -1,0 +1,808 @@
+/* ==========================================================================
+   Alerts & Fault Monitoring page
+   --------------------------------------------------------------------------
+   CONTENTS
+   1.  Root & shared flex helpers
+   2.  Page header & title
+   3.  Buttons
+   4.  Summary cards
+   5.  Error banner
+   6.  Workspace layout
+   7.  List panel
+   8.  Controls (search & filter)
+   9.  Device rows
+   10. Detail panel
+   11. Reason & recommendation cards
+   12. Telemetry grid
+   13. Device info grid
+   14. Empty states
+   15. Animations
+   16. Responsive
+   17. Fault loading
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. Root & shared flex helpers
+   ========================================================================== */
+
+.alerts-page {
+  --alerts-ink: #172033;
+  --alerts-muted: #64748b;
+  --alerts-border: #e5eaf1;
+  --alerts-surface: #ffffff;
+
+  color: var(--alerts-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 2px 28px;
+}
+
+.alerts-page * {
+  box-sizing: border-box;
+}
+
+/* Shared flex containers. */
+.alerts-page-header,
+.alerts-title-wrap,
+.alerts-header-actions,
+.alerts-list-heading,
+.alerts-detail-heading,
+.alerts-section-title {
+  display: flex;
+  align-items: center;
+}
+
+
+/* ==========================================================================
+   2. Page header & title
+   ========================================================================== */
+
+.alerts-page-header {
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.alerts-title-wrap {
+  gap: 13px;
+  min-width: 0;
+}
+
+.alerts-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  margin-bottom: 5px;
+}
+
+.alerts-title-wrap h1 {
+  font-size: 25px;
+  line-height: 1.2;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.alerts-title-wrap p {
+  margin: 5px 0 0;
+  color: var(--alerts-muted);
+  font-size: 13px;
+}
+
+.alerts-header-actions {
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.alerts-updated {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+
+/* ==========================================================================
+   3. Buttons
+   ========================================================================== */
+
+.alerts-back-button,
+.alerts-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--alerts-border);
+  background: #fff;
+  color: #334155;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: .18s ease;
+}
+
+.alerts-back-button {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+
+.alerts-refresh-button {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.alerts-back-button:hover,
+.alerts-refresh-button:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.alerts-refresh-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================================
+   4. Summary cards
+   ========================================================================== */
+
+.alerts-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.alerts-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 17px;
+  background: var(--alerts-surface);
+  border: 1px solid var(--alerts-border);
+  border-radius: 13px;
+  min-height: 78px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
+}
+
+.alerts-summary-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+}
+
+.alerts-summary-card.total .alerts-summary-icon {
+  color: #b45309;
+  background: #fff7ed;
+}
+
+.alerts-summary-card.critical .alerts-summary-icon {
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.alerts-summary-card.warning .alerts-summary-icon {
+  color: #d97706;
+  background: #fffbeb;
+}
+
+.alerts-summary-card.attention .alerts-summary-icon {
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.alerts-summary-card div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alerts-summary-card span:not(.alerts-summary-icon) {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.alerts-summary-card strong {
+  color: #172033;
+  font-size: 23px;
+  line-height: 1.1;
+}
+
+
+/* ==========================================================================
+   5. Error banner
+   ========================================================================== */
+
+.alerts-error {
+  padding: 10px 13px;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  background: #fef2f2;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+
+/* ==========================================================================
+   6. Workspace layout
+   ========================================================================== */
+
+.alerts-workspace {
+  display: grid;
+  grid-template-columns: minmax(330px, .88fr) minmax(0, 1.55fr);
+  gap: 15px;
+  align-items: stretch;
+}
+
+.alerts-list-panel,
+.alerts-detail-panel {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--alerts-border);
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
+}
+
+.alerts-list-panel {
+  overflow: hidden;
+}
+
+
+/* ==========================================================================
+   7. List panel
+   ========================================================================== */
+
+.alerts-list-heading {
+  justify-content: space-between;
+  padding: 17px 17px 13px;
+}
+
+.alerts-list-heading h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.alerts-list-heading span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.alerts-live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.alerts-live-indicator i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px #dcfce7;
+}
+
+
+/* ==========================================================================
+   8. Controls (search & filter)
+   ========================================================================== */
+
+.alerts-controls {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 13px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.alerts-search {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #94a3b8;
+}
+
+.alerts-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #334155;
+  font-size: 11px;
+}
+
+.alerts-search input::placeholder {
+  color: #94a3b8;
+}
+
+.alerts-search button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.alerts-controls select {
+  max-width: 112px;
+  padding: 0 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font-size: 11px;
+  outline: 0;
+}
+
+
+/* ==========================================================================
+   9. Device rows
+   ========================================================================== */
+
+.alerts-device-list {
+  max-height: 610px;
+  overflow-y: auto;
+}
+
+.alerts-device-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 13px 14px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.alerts-device-row:hover {
+  background: #f8fafc;
+}
+
+.alerts-device-row.selected {
+  background: #eff6ff;
+  box-shadow: inset 3px 0 #3182bd;
+}
+
+/* Severity symbol --------------------------------------------------------- */
+
+.alerts-device-symbol {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  border-radius: 9px;
+}
+
+.alerts-device-symbol.critical {
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.alerts-device-symbol.warning {
+  color: #d97706;
+  background: #fffbeb;
+}
+
+.alerts-device-symbol.attention {
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+/* Row text ---------------------------------------------------------------- */
+
+.alerts-device-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.alerts-device-main strong {
+  font-size: 12px;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alerts-device-main small {
+  color: #64748b;
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alerts-device-reason {
+  color: #b45309;
+  font-size: 10px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Severity pill ----------------------------------------------------------- */
+
+.alerts-severity {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 7px;
+  border-radius: 20px;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.alerts-severity.critical {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.alerts-severity.warning {
+  color: #a16207;
+  background: #fef3c7;
+}
+
+.alerts-severity.attention {
+  color: #475569;
+  background: #e2e8f0;
+}
+
+.alerts-row-chevron {
+  color: #94a3b8;
+  flex: 0 0 auto;
+}
+
+
+/* ==========================================================================
+   10. Detail panel
+   ========================================================================== */
+
+.alerts-detail-panel {
+  padding: 18px;
+}
+
+.alerts-detail-heading {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.alerts-detail-heading h2 {
+  margin: 7px 0 3px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.alerts-detail-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.alerts-detail-heading p span {
+  margin: 0 4px;
+}
+
+.alerts-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.alerts-status-pill.online {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.alerts-section-title {
+  gap: 7px;
+  margin: 16px 0 9px;
+  color: #334155;
+}
+
+.alerts-section-title svg {
+  color: #d97706;
+}
+
+.alerts-section-title h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.alerts-reason-section {
+  padding-bottom: 1px;
+}
+
+
+/* ==========================================================================
+   11. Reason & recommendation cards
+   ========================================================================== */
+
+.alerts-reason-card {
+  position: relative;
+  padding: 10px 12px;
+  margin-bottom: 7px;
+  border: 1px solid #fde7c2;
+  border-left: 3px solid #f59e0b;
+  border-radius: 8px;
+  background: #fffbf5;
+}
+
+.alerts-reason-card strong {
+  color: #92400e;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.alerts-reason-card p {
+  margin: 4px 0;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.alerts-reason-card small {
+  color: #94a3b8;
+  font-size: 9px;
+}
+
+.alerts-recommendation {
+  padding: 9px 11px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+}
+
+.alerts-recommendation strong {
+  color: #1d4ed8;
+  font-size: 10px;
+}
+
+.alerts-recommendation p {
+  margin: 3px 0 0;
+  color: #475569;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+
+/* ==========================================================================
+   12. Telemetry grid
+   ========================================================================== */
+
+.telemetry-title {
+  margin-top: 17px;
+}
+
+.alerts-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.alerts-telemetry-card {
+  padding: 9px 10px;
+  border: 1px solid #e9eef4;
+  border-radius: 8px;
+  background: #fbfdff;
+  min-width: 0;
+}
+
+.alerts-telemetry-card span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alerts-telemetry-card span svg {
+  color: #64748b;
+  flex: 0 0 auto;
+}
+
+.alerts-telemetry-card strong {
+  display: block;
+  margin-top: 5px;
+  color: #1e293b;
+  font-size: 15px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+
+/* ==========================================================================
+   13. Device info grid
+   ========================================================================== */
+
+.alerts-device-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 14px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid #edf1f5;
+}
+
+.alerts-device-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.alerts-device-info span {
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.alerts-device-info strong {
+  color: #334155;
+  font-size: 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+
+/* ==========================================================================
+   14. Empty states
+   ========================================================================== */
+
+.alerts-empty-state,
+.alerts-empty-detail {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 24px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.alerts-empty-state strong,
+.alerts-empty-detail strong {
+  color: #334155;
+  font-size: 13px;
+}
+
+.alerts-empty-state span,
+.alerts-empty-detail span {
+  max-width: 270px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.alerts-empty-state svg,
+.alerts-empty-detail svg {
+  color: #16a34a;
+}
+
+
+/* ==========================================================================
+   15. Animations
+   ========================================================================== */
+
+.is-spinning {
+  animation: alerts-spin 1s linear infinite;
+}
+
+@keyframes alerts-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ==========================================================================
+   16. Responsive
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .alerts-workspace {
+    grid-template-columns: minmax(290px, .9fr) minmax(0, 1.2fr);
+  }
+
+  .alerts-telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .alerts-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .alerts-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .alerts-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .alerts-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .alerts-device-list {
+    max-height: 340px;
+  }
+}
+
+@media (max-width: 420px) {
+  .alerts-title-wrap h1 {
+    font-size: 20px;
+  }
+
+  .alerts-summary-card {
+    padding: 12px;
+  }
+
+  .alerts-detail-panel {
+    padding: 13px;
+  }
+
+  .alerts-device-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   17. Fault loading
+   ========================================================================== */
+
+\n.alerts-fault-loading {
+  display: block;
+  margin: 4px 0 8px;
+  color: #64748b;
+  font-size: 10px;
+}

@@ -1,0 +1,2009 @@
+/* ==========================================================================
+   1. Root tokens
+   ========================================================================== */
+
+.bdc-root {
+  --bdc-border: var(--border-color, #dfe3e8);
+  --bdc-muted: var(--text-secondary, #64748b);
+  --bdc-accent: #2563eb;
+  --bdc-ok: #16a34a;
+  --bdc-bad: #dc2626;
+}
+
+
+/* ==========================================================================
+   2. Step 1 — count
+   ========================================================================== */
+
+.bdc-count-card {
+  /* margin-top: 20px; */
+  padding: 20px;
+  border: 1px solid var(--bdc-border);
+  border-radius: 12px;
+  background: var(--card-bg, transparent);
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+}
+
+.bdc-count-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.bdc-chips {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bdc-chips button {
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--bdc-border);
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bdc-chips button:hover {
+  border-color: var(--bdc-accent);
+}
+
+.bdc-chips button.active {
+  background: var(--bdc-accent);
+  border-color: var(--bdc-accent);
+  color: #fff;
+}
+
+.bdc-count-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bdc-count-row input {
+  width: 110px;
+}
+
+.bdc-hint {
+  color: var(--bdc-muted);
+  font-size: 13px;
+}
+
+
+/* ==========================================================================
+   3. Step 2 — toolbar & shared branch
+   ========================================================================== */
+
+.bdc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.bdc-shared-branch {
+  display: grid;
+  gap: 6px;
+  min-width: 280px;
+  font-size: 13px;
+}
+
+.bdc-shared-branch span {
+  color: var(--bdc-muted);
+  font-weight: 600;
+}
+
+
+/* ==========================================================================
+   4. Device cards
+   ========================================================================== */
+
+.bdc-card {
+  border: 1px solid var(--bdc-border);
+  border-radius: 12px;
+  padding: 18px 20px 20px;
+  margin-bottom: 18px;
+  background: var(--card-bg, transparent);
+  border-left: 4px solid var(--bdc-accent);
+}
+
+.bdc-card.created {
+  border-left-color: var(--bdc-ok);
+  opacity: .8;
+}
+
+.bdc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.bdc-card-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.bdc-card-head h3 small {
+  color: var(--bdc-muted);
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.bdc-card-body {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.bdc-card-error {
+  margin-top: 12px;
+}
+
+
+/* ==========================================================================
+   5. Badges
+   ========================================================================== */
+
+.bdc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, .15);
+  white-space: nowrap;
+}
+
+.bdc-badge.ok {
+  background: rgba(22, 163, 74, .14);
+  color: var(--bdc-ok);
+}
+
+.bdc-badge.bad {
+  background: rgba(220, 38, 38, .12);
+  color: var(--bdc-bad);
+}
+
+.bdc-badge.warn {
+  background: rgba(217, 119, 6, .14);
+  color: #b45309;
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   6. Model box & links
+   ========================================================================== */
+
+.bdc-model-box {
+  border: 1px dashed var(--bdc-border);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.bdc-model-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.bdc-model-title span {
+  color: var(--bdc-muted);
+  font-size: 12.5px;
+}
+
+.bdc-mqtt-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: -6px;
+}
+
+.bdc-muted {
+  color: var(--bdc-muted);
+  margin: 0;
+  font-size: 13px;
+}
+
+.bdc-link-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--bdc-accent);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bdc-link-btn:hover {
+  text-decoration: underline;
+}
+
+
+/* ==========================================================================
+   7. Spec block
+   ========================================================================== */
+
+.bdc-spec {
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: rgba(22, 163, 74, .07);
+  border: 1px solid rgba(22, 163, 74, .25);
+}
+
+.bdc-spec h4 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--bdc-ok);
+}
+
+.bdc-spec h4 span {
+  margin-right: 4px;
+}
+
+.bdc-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.bdc-spec-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bdc-spec-grid small {
+  color: var(--bdc-muted);
+  font-size: 11px;
+}
+
+.bdc-spec-grid strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+
+/* ==========================================================================
+   8. AC master quick-add panel
+   ========================================================================== */
+
+.bdc-master {
+  border: 1px solid var(--bdc-accent);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  background: rgba(37, 99, 235, .04);
+}
+
+.bdc-master-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bdc-master-head h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.bdc-master-head p {
+  margin: 0;
+  color: var(--bdc-muted);
+  font-size: 12.5px;
+}
+
+.bdc-icon-btn {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 18px;
+  height: 28px;
+  width: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+
+.bdc-icon-btn:hover {
+  background: rgba(100, 116, 139, .15);
+}
+
+.bdc-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--bdc-border);
+}
+
+.bdc-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 8px 12px;
+  color: var(--bdc-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bdc-tabs button.active {
+  color: var(--bdc-accent);
+  border-bottom-color: var(--bdc-accent);
+}
+
+.bdc-master-body {
+  display: grid;
+  gap: 14px;
+}
+
+.bdc-fieldset {
+  border: 1px solid var(--bdc-border);
+  border-radius: 8px;
+  padding: 12px 14px 14px;
+  margin: 0;
+  min-width: 0;
+}
+
+.bdc-fieldset legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bdc-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.bdc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.bdc-grid label {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+
+.bdc-grid label span {
+  color: var(--bdc-muted);
+  font-weight: 600;
+}
+
+.bdc-grid label b {
+  color: var(--bdc-bad);
+}
+
+.bdc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.bdc-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 2px dashed var(--bdc-border);
+  border-radius: 10px;
+  padding: 22px;
+  cursor: pointer;
+  color: var(--bdc-muted);
+}
+
+.bdc-file:hover {
+  border-color: var(--bdc-accent);
+}
+
+.bdc-file input {
+  display: none;
+}
+
+
+/* ==========================================================================
+   9. Alerts
+   ========================================================================== */
+
+.bdc-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.bdc-alert.ok {
+  background: rgba(22, 163, 74, .12);
+  color: var(--bdc-ok);
+}
+
+.bdc-alert.bad {
+  background: rgba(220, 38, 38, .1);
+  color: var(--bdc-bad);
+}
+
+
+/* ==========================================================================
+   10. Import preview
+   ========================================================================== */
+
+.bdc-preview {
+  display: grid;
+  gap: 10px;
+}
+
+.bdc-preview-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+}
+
+.bdc-preview-stats .ok strong {
+  color: var(--bdc-ok);
+}
+
+.bdc-preview-stats .bad strong {
+  color: var(--bdc-bad);
+}
+
+.bdc-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--bdc-border);
+  border-radius: 8px;
+}
+
+.bdc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.bdc-table th,
+.bdc-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--bdc-border);
+}
+
+.bdc-ok {
+  color: var(--bdc-ok);
+  font-weight: 600;
+}
+
+.bdc-bad {
+  color: var(--bdc-bad);
+}
+
+
+/* ==========================================================================
+   11. Responsive (cards)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .bdc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bdc-spec-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .bdc-chips {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .bdc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bdc-shared-branch {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   12. Spreadsheet-style table
+   ========================================================================== */
+
+.bdc-sheet-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--bdc-border);
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+
+.bdc-sheet {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bdc-sheet thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  padding: 10px 8px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--bdc-muted);
+  background: rgba(100, 116, 139, .1);
+  border-bottom: 1px solid var(--bdc-border);
+  white-space: nowrap;
+}
+
+.bdc-sheet td {
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--bdc-border);
+  vertical-align: middle;
+}
+
+.bdc-sheet td input,
+.bdc-sheet td select {
+  width: 100%;
+  height: 36px;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+/* Column widths ------------------------------------------------------------ */
+
+.bdc-sheet .c-n {
+  width: 36px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--bdc-muted);
+}
+
+.bdc-sheet .c-id {
+  width: 14%;
+}
+
+.bdc-sheet .c-name {
+  width: 15%;
+}
+
+.bdc-sheet .c-branch {
+  width: 15%;
+}
+
+.bdc-sheet .c-brand {
+  width: 11%;
+}
+
+.bdc-sheet .c-model {
+  width: 17%;
+}
+
+.bdc-sheet .c-cap {
+  width: 8%;
+}
+
+.bdc-sheet .c-date {
+  width: 11%;
+}
+
+.bdc-sheet .c-status {
+  width: 96px;
+  text-align: center;
+}
+
+.bdc-sheet .c-act {
+  width: 44px;
+  text-align: center;
+}
+
+/* Row state backgrounds ---------------------------------------------------- */
+
+.bdc-row.created td {
+  background: rgba(22, 163, 74, .07);
+}
+
+.bdc-row.error td {
+  background: rgba(220, 38, 38, .06);
+}
+
+.bdc-row.error td:first-child {
+  box-shadow: inset 3px 0 0 var(--bdc-bad);
+}
+
+.bdc-row.created td:first-child {
+  box-shadow: inset 3px 0 0 var(--bdc-ok);
+}
+
+
+/* ==========================================================================
+   13. Spreadsheet detail row
+   ========================================================================== */
+
+.bdc-detail > td {
+  padding: 14px 16px 16px 48px;
+  background: rgba(100, 116, 139, .05);
+}
+
+.bdc-detail-grid {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: 20px;
+}
+
+.bdc-detail-col {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.bdc-detail-col h5 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--bdc-muted);
+}
+
+.bdc-detail-col label {
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--bdc-muted);
+  font-weight: 600;
+}
+
+.bdc-detail-col label input,
+.bdc-detail-col label select {
+  height: 36px;
+  font-size: 13px;
+}
+
+.bdc-spec-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.bdc-spec-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dashed var(--bdc-border);
+  padding-bottom: 4px;
+}
+
+.bdc-spec-list dt {
+  color: var(--bdc-muted);
+  font-size: 12px;
+}
+
+.bdc-spec-list dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.bdc-detail .bdc-master {
+  margin-top: 14px;
+}
+
+
+/* ==========================================================================
+   14. Spreadsheet responsive
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .bdc-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bdc-detail > td {
+    padding-left: 16px;
+  }
+}
+
+
+/* ==========================================================================
+   15. AC Creation → Add AC: full-width page wrapper
+   --------------------------------------------------------------------------
+   Scoped to the bulk Add AC view only. The global .content wrapper normally
+   adds 26px padding; reclaim that space here without touching any other
+   page.
+   ========================================================================== */
+
+.ac-creation-bulk-page {
+  width: calc(100% + 52px);
+  min-height: calc(100vh - var(--header-h, 68px));
+  margin: -26px;
+  padding: 24px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ac-creation-bulk-page > .bdc-root {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.ac-creation-bulk-page .bdc-count-card {
+  width: 100%;
+  max-width: 560px;
+}
+
+.ac-creation-bulk-page .bdc-toolbar,
+.ac-creation-bulk-page .admins-form {
+  width: 100%;
+  max-width: none;
+}
+
+
+/* ==========================================================================
+   16. Page wrapper responsive
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .ac-creation-bulk-page {
+    width: calc(100% + 36px);
+    margin: -18px;
+    padding: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ac-creation-bulk-page {
+    width: calc(100% + 24px);
+    margin: -12px;
+    padding: 14px 12px;
+  }
+}
+
+/* ==========================================================================
+   Bulk AC form layout update
+   Append this block at the END of BulkDeviceCreator.css.
+   ========================================================================== */
+
+/* One AC: retain the existing full-width single-form appearance. */
+.bdc-device-grid.is-single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+/* More than one AC: two forms per row (AC 1 + 2, AC 3 + 4, ...). */
+.bdc-device-grid.is-multiple {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+}
+
+.bdc-device-grid .bdc-card {
+  min-width: 0;
+  width: 100%;
+  margin-bottom: 0;
+  box-sizing: border-box;
+}
+
+.bdc-device-grid .bdc-card-body,
+.bdc-device-grid .bdc-model-box,
+.bdc-device-grid .form-grid {
+  min-width: 0;
+}
+
+.bdc-device-grid .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bdc-device-grid .bdc-spec-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The single AC form keeps the roomier original inner layout. */
+.bdc-device-grid.is-single .form-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bdc-device-grid.is-single .bdc-spec-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .bdc-device-grid.is-multiple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bdc-device-grid.is-multiple .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .bdc-device-grid.is-single .form-grid,
+  .bdc-device-grid.is-multiple .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bdc-device-grid .bdc-spec-grid,
+  .bdc-device-grid.is-single .bdc-spec-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .bdc-device-grid .bdc-card {
+    padding: 14px;
+  }
+
+  .bdc-device-grid .bdc-spec-grid,
+  .bdc-device-grid.is-single .bdc-spec-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Count selector no longer has a numeric input beneath the chips. */
+/* .bdc-count-card .bdc-hint {
+  margin: -6px 0 0;
+} */
+
+/* Import Excel / CSV preview scrollbar */
+.ac-master-import-preview {
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+}
+
+/* Keep table headings visible while scrolling */
+.ac-master-import-preview thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f5f8fc;
+}
+
+/* Smooth scrollbar */
+.ac-master-import-preview {
+  scrollbar-width: thin;
+  scrollbar-color: #9aaec8 #edf2f7;
+}
+
+.ac-master-import-preview::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ac-master-import-preview::-webkit-scrollbar-thumb {
+  background: #9aaec8;
+  border-radius: 8px;
+}
+
+.ac-master-import-preview::-webkit-scrollbar-track {
+  background: #edf2f7;
+}
+
+/* ==========================================
+   AC MASTER - EXCEL / CSV IMPORT PREVIEW
+   ========================================== */
+
+.bdc-master .bdc-table-wrap {
+  width: 100%;
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: #9aaec8 #edf2f7;
+}
+
+.bdc-master .bdc-table-wrap::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.bdc-master .bdc-table-wrap::-webkit-scrollbar-thumb {
+  background: #9aaec8;
+  border-radius: 8px;
+}
+
+.bdc-master .bdc-table-wrap::-webkit-scrollbar-track {
+  background: #edf2f7;
+}
+
+/* Keep column headings visible */
+.bdc-master .bdc-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f5f8fc;
+}
+
+
+/* =========================================================
+   MQTT PER-FIELD GENERATE ICONS
+   ========================================================= */
+.bdc-mqtt-input-action {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+
+.bdc-mqtt-input-action input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bdc-mqtt-icon-btn {
+  flex: 0 0 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #2563eb;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.bdc-mqtt-icon-btn:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.bdc-mqtt-icon-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.bdc-mqtt-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.bdc-mqtt-icon-btn .is-spinning {
+  animation: bdc-mqtt-spin .8s linear infinite;
+}
+
+@keyframes bdc-mqtt-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* MQTT refresh icon inside input */
+.bdc-mqtt-input-action {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.bdc-mqtt-input-action input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 48px;
+}
+
+.bdc-mqtt-icon-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.bdc-mqtt-icon-btn:hover:not(:disabled) {
+  background: #eff6ff;
+  border: none;
+}
+
+.bdc-mqtt-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Keep count selection and creation forms in one continuous page */
+
+.bdc-count-card {
+  width: 100%;
+  max-width: 100%;
+  /* margin-bottom: 22px; */
+  box-sizing: border-box;
+}
+
+.bdc-device-grid {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.bdc-device-grid.is-multiple {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bdc-chips button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .bdc-device-grid.is-multiple {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================
+   BRANCH + AC COUNT - SINGLE ROW LAYOUT
+   ========================================= */
+
+.bdc-selection-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.85fr) minmax(450px, 1.5fr);
+  align-items: center;
+  gap: 20px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--bdc-border);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+/* Branch dropdown */
+
+.bdc-selection-bar .bdc-shared-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.bdc-selection-bar .bdc-shared-branch span {
+  color: var(--bdc-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bdc-selection-bar .bdc-shared-branch select {
+  width: 100%;
+  height: 44px;
+  padding: 0 38px 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: var(--card-bg, #fff);
+  color: inherit;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.bdc-selection-bar .bdc-shared-branch select:hover {
+  border-color: var(--bdc-accent);
+}
+
+.bdc-selection-bar .bdc-shared-branch select:focus {
+  border-color: var(--bdc-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+}
+
+.bdc-selection-bar .bdc-shared-branch select:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* AC count selection */
+
+.bdc-selection-count {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.bdc-selection-count .bdc-count-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bdc-selection-count .bdc-chips {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(30px, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+
+.bdc-selection-count .bdc-chips button {
+  height: 40px;
+  min-width: 0;
+  border: 1px solid var(--bdc-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.bdc-selection-count .bdc-chips button:hover:not(:disabled) {
+  border-color: var(--bdc-accent);
+  color: var(--bdc-accent);
+}
+
+.bdc-selection-count .bdc-chips button.active {
+  background: var(--bdc-accent);
+  border-color: var(--bdc-accent);
+  color: #fff;
+}
+
+.bdc-selection-count .bdc-chips button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.bdc-selection-count .bdc-hint {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+  .bdc-selection-bar {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .bdc-selection-bar {
+    padding: 14px;
+  }
+
+  .bdc-selection-count .bdc-chips {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.bdc-device-grid.is-multiple {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  width: 100%;
+}
+
+.bdc-device-grid.is-single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.bdc-card {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .bdc-device-grid.is-multiple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* =========================================
+   CUSTOM BRANCH DROPDOWN
+   ========================================= */
+
+.bdc-custom-dropdown {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Dropdown button */
+.bdc-custom-dropdown > summary {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bdc-custom-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bdc-custom-dropdown > summary:hover {
+  border-color: var(--bdc-accent);
+}
+
+.bdc-custom-dropdown[open] > summary {
+  border-color: var(--bdc-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+}
+
+.bdc-selected-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bdc-dropdown-arrow {
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+/* Menu width exactly matches dropdown button */
+.bdc-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  z-index: 1000;
+  background: var(--card-bg, #fff);
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .14);
+  overflow: hidden;
+}
+
+/* Vertical and horizontal scrolling */
+.bdc-dropdown-options {
+  max-height: 350;
+  overflow-x: auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9aaec8 #edf2f7;
+}
+
+/* Keep long branch names on one line */
+.bdc-dropdown-options button {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.bdc-dropdown-options button:hover,
+.bdc-dropdown-options button.selected {
+  background: #eaf2ff;
+  color: #1d4ed8;
+}
+
+/* Horizontal scrollbar */
+.bdc-dropdown-options::-webkit-scrollbar {
+  width: 8px;
+  height: 9px;
+}
+
+.bdc-dropdown-options::-webkit-scrollbar-thumb {
+  background: #9aaec8;
+  border-radius: 10px;
+}
+
+.bdc-dropdown-options::-webkit-scrollbar-track {
+  background: #edf2f7;
+}
+
+/* Prevent the menu from exceeding its parent */
+.bdc-selection-bar,
+.bdc-selection-bar .bdc-shared-branch {
+  min-width: 0;
+}
+
+/* Hierarchical branch dropdown */
+
+.bdc-tree-group {
+  width: max-content;
+  min-width: 100%;
+}
+
+.bdc-tree-heading {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bdc-muted);
+  background: rgba(100, 116, 139, .08);
+  white-space: nowrap;
+}
+
+.bdc-tree-children {
+  /* padding-left: 14px; */
+  border-left: 1px solid var(--bdc-border);
+  margin-left: 8px;
+}
+
+.bdc-tree-children > button {
+  width: max-content;
+  min-width: 100%;
+  white-space: nowrap;
+}
+
+.bdc-tree-children .bdc-tree-heading {
+  padding-left: 12px;
+}
+
+.bdc-tree-children > button {
+  width: max-content;
+  min-width: 100%;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.bdc-tree-heading {
+  white-space: nowrap;
+}
+
+.bdc-dropdown-options {
+  max-height: 350px;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.bdc-dropdown-arrow {
+  flex-shrink: 0;
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.bdc-custom-dropdown[open] .bdc-dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+
+/* =========================================
+   BULK AC SELECTION - FINAL RESPONSIVE LAYOUT
+   ========================================= */
+
+.bdc-selection-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "count count"
+    "branch location";
+  gap: 22px 28px;
+  align-items: start;
+  padding: 22px 26px;
+  margin-bottom: 20px;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--bdc-border);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+/* COUNT SECTION */
+.bdc-selection-count {
+  grid-area: count;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "label controls"
+    ". error";
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.bdc-selection-count .bdc-count-label {
+  grid-area: label;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Buttons and selected count */
+.bdc-count-controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bdc-count-controls .bdc-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bdc-count-controls .bdc-chips button {
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  height: 42px;
+  border-radius: 9px;
+}
+
+.bdc-count-controls .bdc-hint {
+  align-self: flex-end;
+  margin: 0;
+  padding-right: 2px;
+  font-size: 12px;
+  color: var(--bdc-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bdc-selection-count > .form-error {
+  grid-area: error;
+}
+
+/* BRANCH DROPDOWN */
+.bdc-selection-bar > .bdc-shared-branch:nth-child(2) {
+  grid-area: branch;
+}
+
+/* PHYSICAL LOCATION DROPDOWN */
+.bdc-selection-bar > .bdc-shared-branch:nth-child(3) {
+  grid-area: location;
+}
+
+/* COMMON DROPDOWN STYLING */
+.bdc-selection-bar .bdc-shared-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.bdc-selection-bar .bdc-shared-branch > span {
+  color: var(--bdc-muted);
+  font-weight: 700;
+}
+
+.bdc-selection-bar .bdc-custom-dropdown {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.bdc-selection-bar .bdc-custom-dropdown > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bdc-selection-bar .bdc-custom-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bdc-selection-bar .bdc-selected-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bdc-selection-bar .bdc-dropdown-arrow {
+  flex-shrink: 0;
+  color: #64748b;
+  transition: transform .2s ease;
+}
+
+.bdc-selection-bar .bdc-custom-dropdown[open] .bdc-dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+/* DROPDOWN MENU */
+.bdc-selection-bar .bdc-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  min-width: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+}
+
+.bdc-selection-bar .bdc-dropdown-options {
+  width: 100%;
+  max-height: 350px;
+  overflow-x: auto;
+  overflow-y: auto;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #9aaec8 #edf2f7;
+}
+
+.bdc-selection-bar .bdc-dropdown-options::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.bdc-selection-bar .bdc-dropdown-options::-webkit-scrollbar-thumb {
+  background: #9aaec8;
+  border-radius: 8px;
+}
+
+.bdc-selection-bar .bdc-dropdown-options::-webkit-scrollbar-track {
+  background: #edf2f7;
+}
+
+/* Keep hierarchy text on one line and allow horizontal scrolling */
+.bdc-selection-bar .bdc-tree-group {
+  width: max-content;
+  min-width: 100%;
+}
+
+.bdc-selection-bar .bdc-tree-heading,
+.bdc-selection-bar .bdc-tree-children > button {
+  white-space: nowrap;
+}
+
+.bdc-selection-bar .bdc-tree-children > button {
+  width: max-content;
+  min-width: 100%;
+  text-align: left;
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .bdc-selection-bar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "count"
+      "branch"
+      "location";
+    gap: 20px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .bdc-selection-bar {
+    padding: 16px;
+  }
+
+  .bdc-selection-count {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "label"
+      "controls"
+      "error";
+    gap: 10px;
+  }
+
+  .bdc-count-controls .bdc-chips {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .bdc-count-controls .bdc-chips button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+
+
+/* =========================================
+   FIX COUNT SECTION - USE AVAILABLE WIDTH
+   ========================================= */
+
+.bdc-selection-count {
+  width: 100%;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) !important;
+  grid-template-areas:
+    "label controls"
+    ". error" !important;
+  align-items: center;
+  column-gap: 20px;
+}
+
+.bdc-selection-count .bdc-count-label {
+  grid-area: label;
+  white-space: nowrap;
+}
+
+.bdc-count-controls {
+  grid-area: controls;
+  width: 100% !important;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bdc-count-controls .bdc-chips {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.bdc-count-controls .bdc-chips button {
+  flex: 1 1 0;
+  min-width: 30px;
+  width: auto;
+}
+
+.bdc-count-controls .bdc-hint {
+  align-self: flex-end;
+  margin: 0;
+  text-align: right;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .bdc-selection-count {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "label"
+      "controls"
+      "error" !important;
+  }
+
+  .bdc-count-controls,
+  .bdc-count-controls .bdc-chips {
+    width: 100%;
+  }
+
+  .bdc-count-controls .bdc-chips {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Disable physical hierarchy until branch is selected */
+
+.bdc-custom-dropdown.is-disabled > summary {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.bdc-custom-dropdown.is-disabled .bdc-dropdown-arrow {
+  color: #94a3b8;
+  transform: none;
+}
+
+.bdc-custom-dropdown.is-disabled > summary {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.bdc-custom-dropdown.is-disabled .bdc-dropdown-arrow {
+  color: #94a3b8;
+  transform: none;
+}
+
+
+/* =========================================================
+   EXPANDABLE AC DEVICE CARDS — screenshot-style full width
+   Keeps the existing branch and physical hierarchy controls.
+   ========================================================= */
+
+.bdc-root .bdc-device-grid.is-single,
+.bdc-root .bdc-device-grid.is-multiple {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.bdc-root .bdc-device-grid .bdc-card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-left: 5px solid #9aa7b8;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.bdc-root .bdc-device-grid .bdc-card.is-expanded {
+  border: 1px solid #3978ec;
+  border-left: 6px solid #2563eb;
+}
+
+.bdc-root .bdc-device-grid .bdc-card.created {
+  border-left-color: #16a34a;
+}
+
+/* Card heading and collapsed summary */
+.bdc-root .bdc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.bdc-root .bdc-card-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bdc-root .bdc-card-heading > strong {
+  color: #172033;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.bdc-root .bdc-card-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  min-width: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bdc-root .bdc-card-summary span:not(:last-child)::after {
+  content: "•";
+  margin-left: 8px;
+  color: #94a3b8;
+}
+
+.bdc-root .bdc-card-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.bdc-root .bdc-card-toggle:hover {
+  background: #eff6ff;
+}
+
+.bdc-root .bdc-card-toggle svg {
+  transition: transform .18s ease;
+}
+
+.bdc-root .bdc-card-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+/* Expanded device form */
+.bdc-root .bdc-card-body {
+  display: grid;
+  gap: 17px;
+  width: 100%;
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.bdc-root .bdc-card-body[hidden] {
+  display: none !important;
+}
+
+.bdc-root .bdc-card-body > .form-grid:first-child {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr .85fr .85fr;
+  gap: 14px 22px;
+  width: 100%;
+  min-width: 0;
+}
+
+.bdc-root .bdc-card-body > .form-grid label,
+.bdc-root .bdc-model-box > .form-grid label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* AC Master brand/model section */
+.bdc-root .bdc-card-body > .bdc-model-box {
+  display: grid;
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+  padding: 14px 15px;
+  border: 1px solid #e5e9ef;
+  border-radius: 10px;
+  background: #f8fafc;
+  box-sizing: border-box;
+}
+
+.bdc-root .bdc-model-box > .form-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr .7fr;
+  gap: 15px;
+  min-width: 0;
+}
+
+.bdc-root .bdc-model-title strong {
+  color: #172033;
+  font-size: 13px;
+}
+
+/* MQTT fields */
+.bdc-root .bdc-card-body > .form-grid:last-child {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 22px;
+  width: 75%;
+  min-width: 0;
+}
+
+.bdc-root .bdc-card-error {
+  margin-top: 12px;
+}
+
+/* Save footer */
+.bdc-root .panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .bdc-root .bdc-card-body > .form-grid:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bdc-root .bdc-card-body > .form-grid:last-child {
+    width: 100%;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .bdc-root .bdc-device-grid .bdc-card {
+    padding: 14px;
+  }
+
+  .bdc-root .bdc-card-head {
+    align-items: flex-start;
+  }
+
+  .bdc-root .bdc-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bdc-root .bdc-card-summary {
+    gap: 4px 6px;
+  }
+
+  .bdc-root .bdc-card-body > .form-grid:first-child,
+  .bdc-root .bdc-model-box > .form-grid,
+  .bdc-root .bdc-card-body > .form-grid:last-child {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+}

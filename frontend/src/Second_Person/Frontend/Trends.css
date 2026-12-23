@@ -1,0 +1,1001 @@
+.trends-page {
+  /* padding: 24px; */
+  max-width: 1600px;
+  margin: 0 auto;
+  color: var(--text-primary, #0f172a);
+}
+
+.trends-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.trends-header h1 {
+  margin: 5px 0;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.trends-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: #3182bd;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.trends-subtitle {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.trends-back,
+.trends-secondary,
+.trends-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.trends-back {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  padding-left: 0;
+}
+.trends-secondary {
+  border: 1px solid #cbd5e1;
+  background: var(--surface, #fff);
+  color: var(--text-primary, #0f172a);
+}
+.trends-primary {
+  border: 0;
+  background: #3182bd;
+  color: #fff;
+}
+.trends-primary:disabled,
+.trends-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.trends-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 10px;
+  background: var(--surface, #fff);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.trends-control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trends-control label {
+  font-size: 10px;
+  font-weight: 750;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.trends-control select {
+  min-width: 190px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+.trends-segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #f1f5f9;
+}
+.trends-segmented button {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.trends-segmented button.active {
+  background: #fff;
+  color: #3182bd;
+  box-shadow: 0 1px 3px #0f172a18;
+}
+
+.trends-panel {
+  background: var(--surface, #fff);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.trends-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.trends-panel-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+}
+.trends-panel-heading p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.trends-count {
+  white-space: nowrap;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #115e59;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 5px 9px;
+}
+
+.trends-metric-list {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.trends-metric-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.trends-metric-option input {
+  accent-color: #3182bd;
+}
+.trends-muted {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 8px 0;
+}
+
+.trends-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.trends-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.trends-stat-card span {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.trends-stat-card strong {
+  font-size: 26px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.trends-stat-card small {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.trends-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.trends-chart-card {
+  margin-bottom: 0;
+}
+.trends-chart {
+  width: 100%;
+  height: 280px;
+}
+
+.trends-ai-panel {
+  margin-top: 18px;
+}
+.trends-analysis-text {
+  white-space: pre-wrap;
+  line-height: 1.75;
+  font-size: 14px;
+  padding: 14px;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+}
+
+/* 10. NOTICE */
+.trends-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  border: 1px solid #fcd34d;
+  border-radius: 9px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.trends-empty {
+  max-width: 580px;
+  margin: 12vh auto;
+  padding: 42px 24px;
+  text-align: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.trends-empty > svg {
+  color: #0f766e;
+}
+.trends-empty h1 {
+  margin: 14px 0 8px;
+  font-size: 25px;
+}
+.trends-empty p {
+  margin: 0 auto 22px;
+  max-width: 420px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Update your existing strong rule */
+.trends-stat-card strong {
+  font-size: 26px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  display: flex;          /* Added to align number and unit */
+  align-items: baseline;  /* Aligns the bottom of the text */
+  gap: 4px;               /* Space between number and unit */
+}
+
+/* Add the new unit style */
+.trends-stat-unit {
+  font-size: 14px;        /* Smaller than the main number */
+  font-weight: 600;
+  color: #64748b;         /* Muted slate color */
+}
+
+/* Last telemetry update indicator in the filter toolbar */
+.trends-last-updated {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-left: auto;
+  padding: 8px 8px;
+  white-space: nowrap;
+}
+
+.trends-live-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px #dcfce7;
+}
+
+.trends-last-updated-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trends-live-label {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.trends-last-updated-text strong {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .trends-last-updated {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .trends-chart-grid {
+    grid-template-columns: 1fr;
+  }
+  .trends-header {
+    flex-direction: column;
+  }
+  .trends-toolbar {
+    align-items: stretch;
+  }
+  .trends-segmented {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .trends-page {
+    padding: 14px;
+  }
+  .trends-header h1 {
+    font-size: 25px;
+  }
+  .trends-panel {
+    padding: 13px;
+  }
+  .trends-panel-heading {
+    flex-direction: column;
+  }
+  .trends-chart {
+    height: 245px;
+  }
+}
+
+/* AC on/off timeline + current/temperature charts (moved from the dashboard) */
+.trends-device-charts {
+  margin-bottom: 18px;
+}
+@media (max-width: 1100px) {
+  .trends-device-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Device connectivity status shown beside the relay controller. */
+.trends-device-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trends-device-status-label {
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 700;
+}
+.trends-device-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.trends-device-status-pill.online {
+  color: #166534;
+  background: #dcfce7;
+}
+.trends-device-status-pill.offline {
+  color: #991b1b;
+  background: #fee2e2;
+}
+.trends-device-status-pill.unknown {
+  color: #92400e;
+  background: #fef3c7;
+}
+.trends-device-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Relay ON/OFF control (toggle switch, sits above "Last Updated") */
+.trends-toolbar-right {
+  margin-left: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.trends-toolbar-right .trends-last-updated {
+  margin-left: 0;
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+.trends-relay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.trends-relay-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.trends-relay-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4b5563;
+  margin-right: 10px;
+}
+.trends-relay-switch {
+  position: relative;
+  width: 56px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #9ca3af;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s;
+  flex: none;
+}
+.trends-relay-switch.on {
+  background: #22c55e;
+}
+.trends-relay-switch.busy {
+  opacity: 0.7;
+}
+.trends-relay-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.trends-relay-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+.trends-relay-switch.on .trends-relay-knob {
+  transform: translateX(28px);
+}
+.trends-relay-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7280;
+  min-width: 30px;
+}
+.trends-relay-msg {
+  font-size: 12px;
+  max-width: 320px;
+  text-align: right;
+}
+.trends-relay-msg.ok {
+  color: #166534;
+}
+.trends-relay-msg.error {
+  color: #b91c1c;
+}
+@media (max-width: 768px) {
+  .trends-toolbar-right {
+    margin-left: 0;
+    width: 100%;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .trends-relay {
+    align-items: flex-start;
+  }
+}
+
+/* KPI cards: values on the left, a compact graph on the right, cards in one row */
+.trends-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  align-items: stretch;
+}
+.trends-kpi-card {
+  flex-direction: row;
+  gap: 12px;
+  padding: 10px 0 0;
+  align-items: stretch;
+}
+.trends-kpi-values {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;   /* vertically centred in the card */
+  align-items: center;       /* horizontally centred */
+  text-align: center;
+  gap: 6px;
+  flex: 0 0 100px;
+  min-width: 0;
+}
+.trends-kpi-values strong {
+  font-size: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.trends-kpi-graph {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.trends-kpi-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Keep the expand/close control comfortably inset from the KPI card edges. */
+.trends-kpi-card:not(.trends-kpi-expanded) .trends-kpi-tools {
+  padding: 1px 10px 0 0;
+  box-sizing: border-box;
+}
+.trends-kpi-tools .chart-zoom-toolbar {
+  transform: scale(0.75);
+  transform-origin: right center;
+  margin: 0 -14px 0 0;
+}
+.trends-kpi-tools .chart-expand-btn {
+  padding: 4px 7px;
+}
+.trends-kpi-chart {
+  height: 160px;
+}
+.trends-kpi-foot {
+  color: #94a3b8;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.trends-kpi-expanded {
+  overflow: auto;
+}
+/* Expanded: hide the KPI info and give the whole card to the graph */
+.trends-kpi-expanded .trends-kpi-values {
+  display: none;
+}
+.trends-kpi-expanded .trends-kpi-graph {
+  width: 100%;
+  justify-content: flex-start;
+}
+.trends-kpi-expanded .trends-kpi-chart {
+  height: calc(100vh - 140px);
+}
+.trends-kpi-expanded .trends-kpi-tools .chart-zoom-toolbar {
+  transform: none;
+  margin: 0;
+}
+.trends-kpi-expanded .trends-kpi-tools .chart-expand-btn {
+  padding: 7px 12px;
+}
+
+/* Small tooltips on the KPI graphs */
+.trends-kpi-card .recharts-default-tooltip {
+  padding: 3px 7px !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  border-radius: 6px !important;
+}
+.trends-kpi-card .recharts-tooltip-label,
+.trends-kpi-card .recharts-tooltip-item {
+  font-size: 11px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+@media (max-width: 560px) {
+  .trends-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .trends-kpi-card {
+    flex-direction: column;
+  }
+  .trends-kpi-values {
+    flex-basis: auto;
+  }
+}
+
+.trends-embedded {
+    margin-top: 20px;
+    width: 100%;
+    min-height: auto;
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.trends-embedded .trends-header {
+    margin-top: 0;
+}
+
+.organization-trends-section {
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+
+/* =========================================================
+   TRENDS EXPANDED KPI — FIX THE COMPLETE HEIGHT CHAIN
+   Popup -> graph section -> zoom wrapper -> chart -> Recharts
+   ========================================================= */
+
+/* The expanded card is the popup viewport. */
+.trends-page .trends-kpi-expanded {
+  position: fixed !important;
+  inset: auto !important;
+  left: calc(var(--sidebar-w, 260px) + (100vw - var(--sidebar-w, 260px)) / 2) !important;
+  top: calc(var(--header-h, 68px) + (100vh - var(--header-h, 68px)) / 2) !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+
+  width: min(1200px, calc(100vw - var(--sidebar-w, 260px) - 48px)) !important;
+  height: min(760px, calc(100vh - var(--header-h, 68px) - 48px)) !important;
+  max-width: none !important;
+  max-height: none !important;
+
+  z-index: 850 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  padding: 20px !important;
+  box-sizing: border-box !important;
+
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.22);
+}
+
+/* Hide the KPI number/value column when expanded. */
+.trends-page .trends-kpi-expanded > .trends-kpi-values {
+  display: none !important;
+}
+
+/* Toolbar remains at the top; graph area consumes all remaining height. */
+.trends-page .trends-kpi-expanded > .trends-kpi-graph {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* This is the zoom interaction wrapper around .trends-kpi-chart. */
+.trends-page .trends-kpi-expanded .trends-kpi-graph > div:not(.trends-kpi-tools) {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Chart div must have a definite height for ResponsiveContainer. */
+.trends-page .trends-kpi-expanded .trends-kpi-chart {
+  display: block !important;
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+/* Recharts must inherit the available width and height. */
+.trends-page .trends-kpi-expanded .recharts-responsive-container {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+.trends-page .trends-kpi-expanded .trends-kpi-tools {
+  flex: 0 0 auto !important;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.trends-page .trends-kpi-expanded .trends-kpi-tools .chart-zoom-toolbar {
+  transform: none !important;
+  margin: 0 !important;
+}
+
+/* Shared Current & Temperature chart rendered inside Trends. */
+.trends-page .ac-dashboard-chart-expanded {
+  position: fixed !important;
+  inset: auto !important;
+  left: calc(var(--sidebar-w, 260px) + (100vw - var(--sidebar-w, 260px)) / 2) !important;
+  top: calc(var(--header-h, 68px) + (100vh - var(--header-h, 68px)) / 2) !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(1200px, calc(100vw - var(--sidebar-w, 260px) - 48px)) !important;
+  height: min(760px, calc(100vh - var(--header-h, 68px) - 48px)) !important;
+  z-index: 850 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: auto !important;
+  padding: 20px !important;
+  box-sizing: border-box !important;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.22);
+}
+
+
+/* =========================================
+   TRENDS GRAPH POPUP — BLURRED BACKGROUND
+   ========================================= */
+
+/* Blur only the page behind an expanded graph */
+body:has(.trends-page .trends-kpi-expanded)::before,
+body:has(.trends-page .ac-dashboard-chart-expanded)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 849;
+  background: rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+/* Keep popup above the blurred background */
+.trends-page .trends-kpi-expanded,
+.trends-page .ac-dashboard-chart-expanded {
+  z-index: 850 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  box-sizing: border-box !important;
+}
+
+/* Remove popup scrollbars */
+.trends-page .trends-kpi-expanded,
+.trends-page .ac-dashboard-chart-expanded {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.trends-page .trends-kpi-expanded::-webkit-scrollbar,
+.trends-page .ac-dashboard-chart-expanded::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Keep the graph inside the popup */
+.trends-page .trends-kpi-expanded .trends-kpi-graph,
+.trends-page .ac-dashboard-chart-expanded {
+  min-height: 0 !important;
+}
+
+/* Prevent inner chart containers from creating scrollbars */
+.trends-page .trends-kpi-expanded .chart-zoom-area,
+.trends-page .trends-kpi-expanded .trends-kpi-chart {
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+
+/* Do not blur or dim the popup itself */
+.trends-page .trends-kpi-expanded,
+.trends-page .ac-dashboard-chart-expanded {
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+
+/* Collapsed sidebar. */
+.layout.collapsed .trends-page .trends-kpi-expanded,
+.layout.collapsed .trends-page .ac-dashboard-chart-expanded {
+  left: calc(var(--sidebar-w-collapsed, 78px) + (100vw - var(--sidebar-w-collapsed, 78px)) / 2) !important;
+  width: min(1200px, calc(100vw - var(--sidebar-w-collapsed, 78px) - 48px)) !important;
+}
+
+/* Small screens. */
+@media (max-width: 900px) {
+  .trends-page .trends-kpi-expanded,
+  .trends-page .ac-dashboard-chart-expanded,
+  .layout.collapsed .trends-page .trends-kpi-expanded,
+  .layout.collapsed .trends-page .ac-dashboard-chart-expanded {
+    left: 50vw !important;
+    top: 50vh !important;
+    width: calc(100vw - 24px) !important;
+    height: calc(100vh - 24px) !important;
+  }
+}
+
+
+/* Selected AC asset information card */
+.trends-ac-info-panel {
+  margin: 16px 0;
+}
+.trends-ac-info-heading {
+  align-items: center;
+}
+.trends-ac-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.trends-ac-info-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+.trends-ac-info-item span {
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.trends-ac-info-item strong {
+  overflow-wrap: anywhere;
+  color: var(--text, #172033);
+  font-size: 14px;
+  font-weight: 700;
+}
+.trends-ac-info-warning {
+  margin: 12px 0 0;
+  color: #b45309;
+  font-size: 12px;
+}
+@media (max-width: 1100px) {
+  .trends-ac-info-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .trends-ac-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .trends-ac-info-grid { grid-template-columns: 1fr; }
+}
+
+.trends-time-range-display {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 5px;
+    min-height: 30px;
+    border: 1px solid var(--border-color, #dfe3e8);
+    border-radius: 8px;
+    background: var(--card-bg, #fff);
+    color: var(--text-color, #333);
+    font-size: 12px;
+}
+
+/* Trends Control — Same styling as Time Range Display */
+.trends-control {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 8px;
+    min-height: 30px;
+
+    /* border: 1px solid var(--border-color, #dfe3e8); */
+    border-radius: 8px;
+
+    background: var(--card-bg, #fff);
+    color: var(--text-color, #333);
+
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.trends-control label {
+    font-size: 10px;
+    font-weight: 750;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.trends-control select {
+    width: 100%;
+    min-width: 190px;
+
+    padding: 2px;
+
+    border: none;
+    outline: none;
+    box-shadow: none;
+
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.trends-control select:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+/* Visible affordance explaining that each Trends KPI graph can be expanded. */
+.trends-expand-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid #dbe4ef;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.trends-expand-hint:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #2563eb;
+}
+.trends-expand-hint:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}

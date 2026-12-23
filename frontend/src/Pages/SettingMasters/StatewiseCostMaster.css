@@ -1,0 +1,508 @@
+/* StatewiseCosting.css */
+.state-cost-container {
+  /* padding: 24px; */
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.state-cost-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.state-cost-header h2 {
+  font-size: 23px;
+  margin: 15px 0 6px;
+  color: var(--text-primary, #1e293b);
+}
+
+.state-cost-header p,
+.cost-form-heading p,
+.cost-table-heading p {
+  font-size: 13px;
+  color: var(--text-secondary, #64748b);
+  margin: 0;
+}
+
+.cost-back-btn,
+.cost-add-btn,
+.cost-save-btn,
+.cost-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cost-back-btn {
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  color: var(--text-primary, #334155);
+}
+
+.cost-add-btn,
+.cost-save-btn {
+  background: var(--primary-color, #2563eb);
+  border: 1px solid var(--primary-color, #2563eb);
+  color: white;
+}
+
+.cost-form-card,
+.cost-table-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 11px;
+  margin-bottom: 22px;
+}
+
+.cost-form-card {
+  padding: 22px;
+}
+
+.cost-form-heading,
+.cost-table-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.cost-form-heading h3,
+.cost-table-heading h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--text-primary, #1e293b);
+}
+
+.cost-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary, #64748b);
+  cursor: pointer;
+}
+
+.cost-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 19px;
+}
+
+.cost-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cost-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary, #334155);
+}
+
+.cost-field input,
+.cost-field select {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #dbe2ea);
+  border-radius: 6px;
+  outline: none;
+  background: var(--input-bg, #fff);
+  color: var(--text-primary, #334155);
+  font-size: 13px;
+}
+
+.cost-field input:focus,
+.cost-field select:focus {
+  border-color: var(--primary-color, #2563eb);
+}
+
+.cost-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.cost-cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  color: var(--text-primary, #334155);
+}
+
+.cost-table-card {
+  overflow: hidden;
+}
+
+.cost-table-heading {
+  padding: 20px 20px 0;
+}
+
+.cost-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 7px;
+  padding: 0 10px;
+  height: 38px;
+  color: var(--text-secondary, #64748b);
+}
+
+.cost-search input {
+  width: 190px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary, #334155);
+  font-size: 12px;
+}
+
+.cost-table-wrapper {
+  overflow-x: auto;
+  margin-top: 18px;
+}
+
+.cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.cost-table th {
+  padding: 15px 17px;
+  background: var(--bg-secondary, #f8fafc);
+  color: var(--text-secondary, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.cost-table td {
+  padding: 16px 17px;
+  border-bottom: 1px solid var(--border-color, #edf0f4);
+  font-size: 13px;
+  color: var(--text-primary, #334155);
+}
+
+.cost-table td strong {
+  font-weight: 650;
+}
+
+.cost-table td small {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-secondary, #64748b);
+  font-size: 11px;
+}
+
+.cost-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cost-edit-btn,
+.cost-delete-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.cost-edit-btn {
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.cost-delete-btn {
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.cost-empty {
+  text-align: center !important;
+  padding: 45px 15px !important;
+  color: var(--text-secondary, #64748b) !important;
+}
+
+@media (max-width: 900px) {
+  .cost-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .state-cost-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cost-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cost-table-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+}
+
+
+.cost-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.cost-summary-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 9px;
+  padding: 17px 20px;
+}
+
+.cost-summary-card span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary, #64748b);
+  margin-bottom: 8px;
+}
+
+.cost-summary-card strong {
+  font-size: 23px;
+  color: var(--text-primary, #1e293b);
+}
+
+.cost-inline-input {
+  width: 105px;
+  min-width: 75px;
+  height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--primary-color, #2563eb);
+  border-radius: 5px;
+  box-sizing: border-box;
+  background: var(--input-bg, #fff);
+  color: var(--text-primary, #334155);
+  font-size: 12px;
+}
+
+.cost-dash {
+  color: #94a3b8;
+}
+
+.cost-refresh-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 7px;
+  background: var(--card-bg, #fff);
+  color: var(--text-primary, #334155);
+  cursor: pointer;
+}
+
+.cost-error-message {
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.cost-save-btn,
+.cost-cancel-btn {
+  width: 33px;
+  height: 33px;
+  padding: 0;
+}
+
+.cost-save-btn:disabled,
+.cost-cancel-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .cost-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   COMMON SETTINGS PAGE DESIGN
+   ========================================================= */
+
+.state-cost-container {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+/* Main heading */
+.state-cost-header {
+  margin-bottom: 24px;
+}
+
+.state-cost-header h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #1e293b;
+}
+
+.state-cost-header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* Section headings */
+.cost-form-heading h3,
+.cost-table-heading h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Summary cards */
+.cost-summary-grid {
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.cost-summary-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.cost-summary-card span {
+  font-size: 12px;
+}
+
+.cost-summary-card strong {
+  font-size: 23px;
+}
+
+/* Main cards */
+.cost-form-card,
+.cost-table-card {
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.cost-form-card {
+  padding: 20px;
+}
+
+/* Form headings */
+.cost-form-heading,
+.cost-table-heading {
+  margin-bottom: 20px;
+}
+
+.cost-form-grid {
+  gap: 18px;
+}
+
+/* Labels and inputs */
+.cost-field {
+  gap: 7px;
+}
+
+.cost-field label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cost-field input,
+.cost-field select {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+/* Buttons */
+.cost-back-btn,
+.cost-add-btn,
+.cost-cancel-btn,
+.cost-refresh-btn {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Preserve compact save/cancel icon buttons */
+.cost-save-btn,
+.cost-cancel-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+/* Search */
+.cost-search {
+  height: 40px;
+  border-radius: 7px;
+}
+
+.cost-search input {
+  font-family: inherit;
+  font-size: 13px;
+}
+
+/* Tables */
+.cost-table th {
+  padding: 13px 14px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cost-table td {
+  padding: 14px;
+  font-size: 13px;
+}
+
+.cost-table td small {
+  font-size: 11px;
+}
+
+/* Error message */
+.cost-error-message {
+  border-radius: 8px;
+  font-size: 13px;
+}
