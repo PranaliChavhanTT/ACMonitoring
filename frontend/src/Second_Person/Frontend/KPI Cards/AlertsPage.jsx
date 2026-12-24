@@ -270,7 +270,7 @@ function AlertsPage() {
 
     return (
         <main className="alerts-page">
-            <header className="alerts-page-header">
+            {/* <header className="alerts-page-header">
                 <div className="alerts-title-wrap">
                     <button className="alerts-back-button" type="button" onClick={() => navigate(-1)} aria-label="Back to dashboard">
                         <ArrowLeft size={18} />
@@ -286,6 +286,52 @@ function AlertsPage() {
                     <button className="alerts-refresh-button" type="button" onClick={() => loadAlerts({ background: true })} disabled={loading || refreshing}>
                         <RefreshCw size={15} className={refreshing ? "is-spinning" : ""} /> Refresh
                     </button>
+                </div>
+            </header> */}
+
+            <header className="alerts-page-header">
+                <button
+                    className="alerts-back-link"
+                    type="button"
+                    onClick={() => navigate(-1)}
+                >
+                    <ArrowLeft size={16} />
+                    <span>Back to Dashboard</span>
+                </button>
+
+                <div className="alerts-header-content">
+                    <div className="alerts-title-wrap">
+                        <div>
+                            <h1>Alerts & Fault Monitoring</h1>
+                            <p>
+                                Review affected AC units, live telemetry, and the
+                                reason each alert was triggered.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="alerts-header-actions">
+                        <span className="alerts-updated">
+                            <Clock3 size={14} />
+                            Updated {lastUpdated.toLocaleTimeString("en-IN", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                            })}
+                        </span>
+
+                        <button
+                            className="alerts-refresh-button"
+                            type="button"
+                            onClick={() => loadAlerts({ background: true })}
+                            disabled={loading || refreshing}
+                        >
+                            <RefreshCw
+                                size={15}
+                                className={refreshing ? "is-spinning" : ""}
+                            />
+                            Refresh
+                        </button>
+                    </div>
                 </div>
             </header>
 

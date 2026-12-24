@@ -1,30 +1,5 @@
-/* ==========================================================================
-   Alerts & Fault Monitoring page
-   --------------------------------------------------------------------------
-   CONTENTS
-   1.  Root & shared flex helpers
-   2.  Page header & title
-   3.  Buttons
-   4.  Summary cards
-   5.  Error banner
-   6.  Workspace layout
-   7.  List panel
-   8.  Controls (search & filter)
-   9.  Device rows
-   10. Detail panel
-   11. Reason & recommendation cards
-   12. Telemetry grid
-   13. Device info grid
-   14. Empty states
-   15. Animations
-   16. Responsive
-   17. Fault loading
-   ========================================================================== */
 
-
-/* ==========================================================================
-   1. Root & shared flex helpers
-   ========================================================================== */
+/* 1. Page root */
 
 .alerts-page {
   --alerts-ink: #172033;
@@ -43,28 +18,62 @@
   box-sizing: border-box;
 }
 
-/* Shared flex containers. */
-.alerts-page-header,
-.alerts-title-wrap,
-.alerts-header-actions,
-.alerts-list-heading,
-.alerts-detail-heading,
-.alerts-section-title {
-  display: flex;
-  align-items: center;
-}
-
-
-/* ==========================================================================
-   2. Page header & title
-   ========================================================================== */
+/* 2. Header and back link */
 
 .alerts-page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.alerts-back-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  gap: 9px;
+  width: fit-content;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #075985;
+  font-family: inherit;
+  /* font-size: 14px; */
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.alerts-back-link svg {
+  flex-shrink: 0;
+  color: #2563a6;
+}
+
+.alerts-back-link:hover {
+  color: #1d4ed8;
+  background: transparent;
+}
+
+.alerts-back-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 4px;
+}
+
+.alerts-header-content {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 18px;
 }
 
 .alerts-title-wrap {
+  display: flex;
+  align-items: center;
   gap: 13px;
   min-width: 0;
 }
@@ -95,6 +104,8 @@
 }
 
 .alerts-header-actions {
+  display: flex;
+  align-items: center;
   gap: 12px;
   flex-shrink: 0;
 }
@@ -107,38 +118,25 @@
   font-size: 11px;
 }
 
+/* 3. Refresh button */
 
-/* ==========================================================================
-   3. Buttons
-   ========================================================================== */
-
-.alerts-back-button,
 .alerts-refresh-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 10px 14px;
   border: 1px solid var(--alerts-border);
   background: #fff;
   color: #334155;
   border-radius: 10px;
-  cursor: pointer;
-  transition: .18s ease;
-}
-
-.alerts-back-button {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-}
-
-.alerts-refresh-button {
-  padding: 10px 14px;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
 }
 
-.alerts-back-button:hover,
 .alerts-refresh-button:hover {
   border-color: #94a3b8;
   background: #f8fafc;
@@ -149,10 +147,7 @@
   cursor: not-allowed;
 }
 
-
-/* ==========================================================================
-   4. Summary cards
-   ========================================================================== */
+/* 4. Summary cards */
 
 .alerts-summary-grid {
   display: grid;
@@ -219,10 +214,7 @@
   line-height: 1.1;
 }
 
-
-/* ==========================================================================
-   5. Error banner
-   ========================================================================== */
+/* 5. Error banner */
 
 .alerts-error {
   padding: 10px 13px;
@@ -233,10 +225,7 @@
   font-size: 13px;
 }
 
-
-/* ==========================================================================
-   6. Workspace layout
-   ========================================================================== */
+/* 6. Workspace layout */
 
 .alerts-workspace {
   display: grid;
@@ -258,12 +247,11 @@
   overflow: hidden;
 }
 
-
-/* ==========================================================================
-   7. List panel
-   ========================================================================== */
+/* 7. List heading */
 
 .alerts-list-heading {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   padding: 17px 17px 13px;
 }
@@ -294,10 +282,7 @@
   box-shadow: 0 0 0 3px #dcfce7;
 }
 
-
-/* ==========================================================================
-   8. Controls (search & filter)
-   ========================================================================== */
+/* 8. Search and severity filter */
 
 .alerts-controls {
   display: flex;
@@ -333,6 +318,10 @@
   color: #94a3b8;
 }
 
+.alerts-search:focus-within {
+  border-color: #60a5fa;
+}
+
 .alerts-search button {
   border: 0;
   background: transparent;
@@ -349,13 +338,10 @@
   background: #fff;
   color: #475569;
   font-size: 11px;
-  outline: 0;
+  cursor: pointer;
 }
 
-
-/* ==========================================================================
-   9. Device rows
-   ========================================================================== */
+/* 9. Device rows */
 
 .alerts-device-list {
   max-height: 610px;
@@ -385,8 +371,6 @@
   box-shadow: inset 3px 0 #3182bd;
 }
 
-/* Severity symbol --------------------------------------------------------- */
-
 .alerts-device-symbol {
   width: 32px;
   height: 32px;
@@ -410,8 +394,6 @@
   color: #64748b;
   background: #f1f5f9;
 }
-
-/* Row text ---------------------------------------------------------------- */
 
 .alerts-device-main {
   display: flex;
@@ -446,7 +428,7 @@
   white-space: nowrap;
 }
 
-/* Severity pill ----------------------------------------------------------- */
+/* 10. Severity badges */
 
 .alerts-severity {
   display: inline-flex;
@@ -480,18 +462,16 @@
   flex: 0 0 auto;
 }
 
-
-/* ==========================================================================
-   10. Detail panel
-   ========================================================================== */
+/* 11. Detail panel */
 
 .alerts-detail-panel {
   padding: 18px;
 }
 
 .alerts-detail-heading {
-  justify-content: space-between;
+  display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
   padding-bottom: 15px;
   border-bottom: 1px solid #edf1f5;
@@ -531,6 +511,8 @@
 }
 
 .alerts-section-title {
+  display: flex;
+  align-items: center;
   gap: 7px;
   margin: 16px 0 9px;
   color: #334155;
@@ -550,10 +532,7 @@
   padding-bottom: 1px;
 }
 
-
-/* ==========================================================================
-   11. Reason & recommendation cards
-   ========================================================================== */
+/* 12. Reason and recommendation cards */
 
 .alerts-reason-card {
   position: relative;
@@ -602,10 +581,7 @@
   line-height: 1.4;
 }
 
-
-/* ==========================================================================
-   12. Telemetry grid
-   ========================================================================== */
+/* 13. Telemetry grid */
 
 .telemetry-title {
   margin-top: 17px;
@@ -650,10 +626,7 @@
   overflow-wrap: anywhere;
 }
 
-
-/* ==========================================================================
-   13. Device info grid
-   ========================================================================== */
+/* 14. Device information */
 
 .alerts-device-info {
   display: grid;
@@ -686,10 +659,7 @@
   overflow-wrap: anywhere;
 }
 
-
-/* ==========================================================================
-   14. Empty states
-   ========================================================================== */
+/* 15. Empty and loading states */
 
 .alerts-empty-state,
 .alerts-empty-detail {
@@ -723,12 +693,16 @@
   color: #16a34a;
 }
 
+.alerts-fault-loading {
+  display: block;
+  margin: 4px 0 8px;
+  color: #64748b;
+  font-size: 10px;
+}
 
-/* ==========================================================================
-   15. Animations
-   ========================================================================== */
+/* 16. Animation */
 
-.is-spinning {
+.alerts-page .is-spinning {
   animation: alerts-spin 1s linear infinite;
 }
 
@@ -738,10 +712,7 @@
   }
 }
 
-
-/* ==========================================================================
-   16. Responsive
-   ========================================================================== */
+/* 17. Responsive layout */
 
 @media (max-width: 1100px) {
   .alerts-workspace {
@@ -754,9 +725,9 @@
 }
 
 @media (max-width: 760px) {
-  .alerts-page-header {
-    align-items: flex-start;
+  .alerts-header-content {
     flex-direction: column;
+    align-items: flex-start;
   }
 
   .alerts-header-actions {
@@ -769,7 +740,7 @@
   }
 
   .alerts-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .alerts-device-list {
@@ -791,18 +762,12 @@
   }
 
   .alerts-device-info {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-
-/* ==========================================================================
-   17. Fault loading
-   ========================================================================== */
-
-\n.alerts-fault-loading {
-  display: block;
-  margin: 4px 0 8px;
-  color: #64748b;
-  font-size: 10px;
+@media (prefers-reduced-motion: reduce) {
+  .alerts-page .is-spinning {
+    animation: none;
+  }
 }
