@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import PageLoader from "../Layout/PageLoader";
 import {
   FiTrash2,
   FiPlus,
@@ -113,25 +114,6 @@ function normalizeList(result) {
 }
 const customerNameOf = (c) => c?.company ?? c?.bank_name ?? c?.name ?? "";
 const customerEmailOf = (c) => c?.company_email ?? c?.email ?? "";
-
-// const getCustomerHierarchyPath = (customer) => {
-//   const t = customer?.hierarchy_type;
-//   if (t === "GEOGRAPHICAL") return "Geographical";
-//   if (t === "ZONAL") {
-//     const config = customer?.zonal_hierarchy_config || {};
-//     const levels = Array.isArray(config.levels) && config.levels.length
-//       ? config.levels
-//       : ["zone", "circle", "branch", "floor"];
-//     const names = config.level_names || config.display_names || config.levelNames || {};
-//     const titleFor = (lvl) =>
-//       typeof names[lvl] === "string" && names[lvl].trim()
-//         ? names[lvl].trim()
-//         : lvl.charAt(0).toUpperCase() + lvl.slice(1);
-//     return ["India", ...levels.map(titleFor)].join(" → ");
-//   }
-//   return "-";
-// };
-
 
 const getCustomerHierarchyPath = (customer) => {
   if (customer?.hierarchy_type === "GEOGRAPHICAL") {
@@ -444,7 +426,7 @@ function CustomerCreation() {
       setLoading(true);
       setError("");
       const res = await fetch(CUSTOMERS_URL, { method: "GET", cache: "no-store", headers: authHeaders() });
-      if (res.status === 401) throw new Error("401 Unauthorized. Please login again.");
+      if (res.status === 401) throw new Error("Session expired. Please login again.");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const result = await res.json();
       setCustomers(normalizeList(result));
@@ -859,7 +841,7 @@ function CustomerCreation() {
           {error && <div className="admins-error">{error}</div>}
           <div className="admins-table-card" style={{ overflowX: "auto" }}>
             {loading ? (
-              <div className="admins-loading">Loading Customers...</div>
+              <PageLoader card text="Loading customers…" />
             ) : filteredCustomers.length === 0 ? (
               <div className="admins-empty">
                 {customers.length === 0
@@ -949,22 +931,6 @@ function CustomerCreation() {
               </table>
             )}
           </div>
-
-          <div className="admins-table-card" style={{ overflowX: "auto" }}>
-  {loading ? (
-    <div className="admins-loading">Loading Customers...</div>
-  ) : filteredCustomers.length === 0 ? (
-    <div className="admins-empty">
-      {customers.length === 0
-        ? "No customers registered yet. Click “Create Customer” to create one."
-        : "No customers match your search."}
-    </div>
-  ) : (
-    <table className="admins-table" style={{ minWidth: "1100px" }}>
-      {/* ... table content ... */}
-    </table>
-  )}
-</div>
 
         </>
       )}

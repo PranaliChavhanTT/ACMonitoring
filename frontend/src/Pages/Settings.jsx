@@ -28,6 +28,8 @@ import {
 
 import "./Settings.css";
 import StatewiseCostMaster from "./SettingMasters/StatewiseCostMaster";
+import { Database } from "lucide-react";
+import ACMasterDashboard from "./SettingMasters/ACMasterDashboard";
 
 const masterSections = [
   {
@@ -38,12 +40,20 @@ const masterSections = [
     color: "#16a34a",
   },
   {
-    id: "manufacturer",
-    title: "Manufacturer Master",
-    description: "Manage AC manufacturers, brands and company details.",
-    icon: Factory,
-    color: "#2563eb",
+    id: "ac-master",
+    title: "AC Master Database",
+    description:
+      "Manage AC brands, models, technical specifications and power ratings.",
+    icon: Database,
+    color: "#0891b2",
   },
+  // {
+  //   id: "manufacturer",
+  //   title: "Manufacturer Master",
+  //   description: "Manage AC manufacturers, brands and company details.",
+  //   icon: Factory,
+  //   color: "#2563eb",
+  // },
   // {
   //   id: "ac-model",
   //   title: "AC Model Master",
@@ -83,14 +93,42 @@ function Settings() {
 
   if (selectedMaster) {
     if (selectedMaster.id === "electricity-cost") {
-        return (
-        <StatewiseCostMaster
-            onBack={() => setActiveMaster(null)}
-        />
-        );
-    }
+      return (
+      <div className="settings-container">
+        <button
+          type="button"
+          className="settings-back-link"
+          onClick={() => setActiveMaster(null)}
+        >
+          <ArrowLeft size={16} />
+          Back to Settings
+        </button>
 
+        <StatewiseCostMaster
+          onBack={() => setActiveMaster(null)}
+        />
+      </div>
+    );
+  }
+
+  if (selectedMaster.id === "ac-master") {
     return (
+      <div className="settings-container">
+        <button
+          type="button"
+          className="settings-back-link"
+          onClick={() => setActiveMaster(null)}
+        >
+          <ArrowLeft size={16} />
+          Back to Settings
+        </button>
+
+        <ACMasterDashboard />
+      </div>
+    );
+  }
+
+  return (
         <div className="settings-container">
         {/* Keep your existing placeholder for other masters */}
         </div>

@@ -1,6 +1,6 @@
 
 .settings-container {
-  padding: 24px;
+  /* padding: 24px; */
   width: 100%;
   min-height: 100%;
   box-sizing: border-box;
@@ -132,17 +132,29 @@
   font-weight: 600;
 }
 
-.settings-back-btn {
-  display: flex;
+.settings-back-link {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  margin-bottom: 22px;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 7px;
+  padding: 0;
+  border: none;
   background: transparent;
-  color: var(--text-primary, #334155);
+  color: #2869c8;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s ease;
+
+  margin-bottom: 18px;
+  gap: 7px;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-back-link:hover {
+  color: #174f9e;
+  text-decoration: underline;
 }
 
 .settings-master-placeholder {

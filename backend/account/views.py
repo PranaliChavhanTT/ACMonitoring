@@ -9,6 +9,8 @@ import threading
 import traceback
 import hashlib
 import uuid
+import secrets
+import string
 from functools import lru_cache
 
 from django.core import serializers
@@ -24,6 +26,7 @@ from django.contrib.auth import (
     logout as django_logout,
 )
 from django.core.cache import cache
+from .api_cache import cached_call
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
@@ -50,6 +53,8 @@ from .services.customer_hierarchy import initialize_customer_hierarchy
 from django.core.exceptions import ValidationError as DjangoValidationError
 
 from .models import (
+    ACBrand,
+    ACMasterModel,
     Country,
     CustomerDeviceMapping,
     CustomerSiteMapping,
@@ -58,6 +63,7 @@ from .models import (
     LocationZone,
     SiteDeviceMapping,
     StateElectricityCost,
+    ThreeTPTokenSession,
     User,
     Organization,
     Customer,
@@ -78,9 +84,18 @@ from .models import (
     Role,
     DashboardPreference,
     get_branch_zone_id,
+
+    ACBrand,
+    ACMasterModel,
+    ACModelLabelHistory,
+    ACOperatingMode,
+    ACTechnicalSpecification,
+    ACPowerSpecification,
+    ACModelSource,
 )
 
 from .serializers import (
+    ACBrandSerializer,
     ACDeviceSerializer,
     AdminSerializer,
     CitySerializer,
@@ -101,6 +116,10 @@ from .serializers import (
     BuildingSerializer,
     RoomSerializer,
     SiteSerializer,
+
+    ACBrandSerializer,
+    ACMasterModelSerializer,
+    ACModelLabelHistorySerializer,
 )
 
 from .permissions import (
@@ -927,6 +946,14 @@ def fetch_3tp_customer_users(request, tpt_customer_id):
         page += 1
     return out
 
+def fetch_3tp_customer_users_cached(request, tpt_customer_id):
+    """Same data as fetch_3tp_customer_users, cached 60 s per user+customer."""
+    return cached_call(
+        "tpt_users", (getattr(request.user, "pk", ""), tpt_customer_id), 60,
+        lambda: fetch_3tp_customer_users(request, tpt_customer_id),
+    )
+
+
 def find_3tp_customer_by_title(request, title):
     title = (title or "").strip().lower()
     for c in fetch_3tp_customers(request):
@@ -1116,7 +1143,7 @@ def keep_users_present_in_3tp(request, qs):
         if cid and cid not in emails_by_cid:
             emails_by_cid[cid] = {
                 (x.get("email") or "").lower()
-                for x in fetch_3tp_customer_users(request, cid)
+                for x in fetch_3tp_customer_users_cached(request, cid)
             }
     keep = []
     for u in users:
@@ -3624,6 +3651,13 @@ def devices(request):
         )
 
 def fetch_3tp_devices(request):
+    """Cached for 30 s per user; cleared when a device/user/customer changes."""
+    return cached_call(
+        "tpt_devices", (getattr(request.user, "pk", ""),), 30,
+        lambda: _fetch_3tp_devices_uncached(request),
+    )
+
+def _fetch_3tp_devices_uncached(request):
     devices = []
     page = 0
     total_pages = 1
@@ -3664,7 +3698,6 @@ def fetch_3tp_devices(request):
 
     return devices
 
-
 _DEVICE_SELECT = (
     # Current direct device assignments
     "branch",
@@ -3683,63 +3716,322 @@ _DEVICE_SELECT = (
     "site__room",
 )
 
+# def _local_device_row(device, cloud_item=None):
+#     """One /devices/ row for a local ACDevice (customer comes from the mapping)."""
+#     cloud_item = cloud_item or {}
+#     site = device.site if device.site_id else None  # legacy fallback only
+#     branch = device.branch if device.branch_id else (site.branch if site and site.branch_id else None)
+#     # customer = branch.customer if branch and branch.customer_id else device_customer(device)
+#     customer = (
+#         branch.customer
+#         if branch and branch.customer_id
+#         else None
+#     )
+
+#     if customer is None:
+#         mapping = (
+#             CustomerDeviceMapping.objects
+#             .select_related("customer")
+#             .filter(device=device, is_active=True)
+#             .order_by("-updated_at")
+#             .first()
+#         )
+#         customer = mapping.customer if mapping else device_customer(device)
+#     profile = cloud_item.get("deviceProfileId") or {}
+
+#     # Prefer the current direct ACDevice physical assignments. Older devices
+#     # may still have their location stored through Site, so retain that fallback.
+#     floor = device.floor if device.floor_id else (site.floor if site and site.floor_id else None)
+#     building = device.building if device.building_id else (site.building if site and getattr(site, "building_id", None) else None)
+#     if building is None and floor is not None and floor.building_id:
+#         building = floor.building
+#     room = device.room if device.room_id else (site.room if site and getattr(site, "room_id", None) else None)
+
+#     return {
+#         "id": str(device.tpt_device_id or device.pk),
+#         "local_device_id": str(device.pk),
+#         "tpt_device_id": device.tpt_device_id or "",
+#         "ac_id": device.ac_id,
+#         "device_name": device.device_name,
+#         "label": cloud_item.get("label") or device.device_name,
+#         "device_profile_id": profile.get("id") if isinstance(profile, dict) else "",
+#         "site_id": str(site.pk) if site else "",
+#         "site_name": site.name if site else "",
+#         "site_code": site.code if site else "",
+#         "branch_id": str(branch.pk) if branch else "",
+#         "branch_name": branch.name if branch else "",
+#         "customer_id": str(customer.pk) if customer else "",
+#         "customer_name": customer.company if customer else "",
+#         "tpt_customer_id": (customer.tpt_customer_id or "") if customer else "",
+#         "assigned_admin": str(device.assigned_admin_id or ""),
+#         "assigned_admin_name": device.assigned_admin.name if device.assigned_admin_id else "",
+#         "assigned_admin_email": device.assigned_admin.email if device.assigned_admin_id else "",
+#         "building_id": str(building.pk) if building else "",
+#         "building_name": building.name if building else "",
+#         "floor_id": str(floor.pk) if floor else "",
+#         "floor_name": floor.name if floor else "",
+#         "room_id": str(room.pk) if room else "",
+#         "room_name": room.name if room else "",
+
+#         # AC Master details
+#         "manufacturer": device.manufacturer or "",
+#         "model_number": device.model_number or "",
+#         "master_model_id": str(device.master_model_id or ""),
+#         "ac_type": device.ac_type or "",
+#         "compressor_technology": device.compressor_technology or "",
+
+#         "physical_location": " › ".join(
+#             value for value in (
+#                 building.name if building else "",
+#                 floor.name if floor else "",
+#                 room.name if room else "",
+#             ) if value
+#         ),
+#         "status": "ASSIGNED" if branch else "UNASSIGNED",
+#         "local_sync_status": device.tpt_sync_status,
+#         "local_sync_error": device.tpt_sync_error,
+#         # Device details shown in the AC table and the edit form.
+#         "capacity_ton": device.capacity_ton,
+#         "installation_date": device.installation_date.isoformat() if device.installation_date else "",
+#         "last_maintenance_date": device.last_maintenance_date.isoformat() if device.last_maintenance_date else "",
+#         # "status" above is the ASSIGNED/UNASSIGNED state; this is the device's own ON/OFF.
+#         "device_status": device.status or "OFF",
+#     }
+
 
 def _local_device_row(device, cloud_item=None):
-    """One /devices/ row for a local ACDevice (customer comes from the mapping)."""
+    """
+    Build one /devices/ API response row for a local ACDevice.
+
+    Includes:
+    - Customer and branch assignment
+    - Physical hierarchy
+    - AC Master brand and model details
+    - Device and synchronization details
+    """
+
     cloud_item = cloud_item or {}
-    site = device.site if device.site_id else None  # legacy fallback only
-    branch = device.branch if device.branch_id else (site.branch if site and site.branch_id else None)
-    customer = branch.customer if branch and branch.customer_id else device_customer(device)
+
+    # ---------------------------------------------------------
+    # 1. Site and branch
+    # ---------------------------------------------------------
+    site = device.site if device.site_id else None
+
+    branch = (
+        device.branch
+        if device.branch_id
+        else (site.branch if site and site.branch_id else None)
+    )
+
+    # ---------------------------------------------------------
+    # 2. Customer mapping
+    # ---------------------------------------------------------
+    customer = (
+        branch.customer
+        if branch and branch.customer_id
+        else None
+    )
+
+    if customer is None:
+        mapping = (
+            CustomerDeviceMapping.objects
+            .select_related("customer")
+            .filter(device=device, is_active=True)
+            .order_by("-updated_at")
+            .first()
+        )
+
+        customer = mapping.customer if mapping else device_customer(device)
+
+    # ---------------------------------------------------------
+    # 3. Cloud device profile
+    # ---------------------------------------------------------
     profile = cloud_item.get("deviceProfileId") or {}
 
-    # Prefer the current direct ACDevice physical assignments. Older devices
-    # may still have their location stored through Site, so retain that fallback.
-    floor = device.floor if device.floor_id else (site.floor if site and site.floor_id else None)
-    building = device.building if device.building_id else (site.building if site and getattr(site, "building_id", None) else None)
+    # ---------------------------------------------------------
+    # 4. Physical hierarchy
+    # ---------------------------------------------------------
+    floor = (
+        device.floor
+        if device.floor_id
+        else (site.floor if site and site.floor_id else None)
+    )
+
+    building = (
+        device.building
+        if device.building_id
+        else (
+            site.building
+            if site and getattr(site, "building_id", None)
+            else None
+        )
+    )
+
     if building is None and floor is not None and floor.building_id:
         building = floor.building
-    room = device.room if device.room_id else (site.room if site and getattr(site, "room_id", None) else None)
 
+    room = (
+        device.room
+        if device.room_id
+        else (
+            site.room
+            if site and getattr(site, "room_id", None)
+            else None
+        )
+    )
+
+    # ---------------------------------------------------------
+    # 5. AC Master Brand and Model
+    # ---------------------------------------------------------
+    master_model = (
+        device.master_model
+        if device.master_model_id
+        else None
+    )
+
+    master_brand = (
+        master_model.brand
+        if master_model
+        else None
+    )
+
+    brand_name = (
+        master_brand.brand_name
+        if master_brand
+        else (device.manufacturer or "")
+    )
+
+    model_number = (
+        master_model.model_number
+        if master_model
+        else (device.model_number or "")
+    )
+
+    model_name = (
+        master_model.model_name
+        if master_model and master_model.model_name
+        else model_number
+    )
+
+    ac_type = (
+        master_model.ac_type
+        if master_model
+        else (device.ac_type or "")
+    )
+
+    # ---------------------------------------------------------
+    # 6. API response
+    # ---------------------------------------------------------
     return {
+        # Device identification
         "id": str(device.tpt_device_id or device.pk),
         "local_device_id": str(device.pk),
         "tpt_device_id": device.tpt_device_id or "",
         "ac_id": device.ac_id,
         "device_name": device.device_name,
         "label": cloud_item.get("label") or device.device_name,
-        "device_profile_id": profile.get("id") if isinstance(profile, dict) else "",
+
+        # Cloud profile
+        "device_profile_id": (
+            profile.get("id")
+            if isinstance(profile, dict)
+            else ""
+        ),
+
+        # Site
         "site_id": str(site.pk) if site else "",
         "site_name": site.name if site else "",
         "site_code": site.code if site else "",
+
+        # Branch
         "branch_id": str(branch.pk) if branch else "",
         "branch_name": branch.name if branch else "",
+
+        # Customer
         "customer_id": str(customer.pk) if customer else "",
         "customer_name": customer.company if customer else "",
-        "tpt_customer_id": (customer.tpt_customer_id or "") if customer else "",
+        "tpt_customer_id": (
+            customer.tpt_customer_id or ""
+            if customer
+            else ""
+        ),
+
+        # Assigned admin
         "assigned_admin": str(device.assigned_admin_id or ""),
-        "assigned_admin_name": device.assigned_admin.name if device.assigned_admin_id else "",
-        "assigned_admin_email": device.assigned_admin.email if device.assigned_admin_id else "",
+        "assigned_admin_name": (
+            device.assigned_admin.name
+            if device.assigned_admin_id
+            else ""
+        ),
+        "assigned_admin_email": (
+            device.assigned_admin.email
+            if device.assigned_admin_id
+            else ""
+        ),
+
+        # Physical hierarchy
         "building_id": str(building.pk) if building else "",
         "building_name": building.name if building else "",
         "floor_id": str(floor.pk) if floor else "",
         "floor_name": floor.name if floor else "",
         "room_id": str(room.pk) if room else "",
         "room_name": room.name if room else "",
+
         "physical_location": " › ".join(
-            value for value in (
+            value
+            for value in (
                 building.name if building else "",
                 floor.name if floor else "",
                 room.name if room else "",
-            ) if value
+            )
+            if value
         ),
+
+        # -----------------------------------------------------
+        # AC Master details
+        # -----------------------------------------------------
+        "master_model_id": (
+            str(device.master_model_id)
+            if device.master_model_id
+            else ""
+        ),
+
+        "brand_name": brand_name,
+        "manufacturer": brand_name,
+
+        "model_number": model_number,
+        "model_name": model_name,
+
+        "ac_type": ac_type,
+
+        "compressor_technology": (
+            device.compressor_technology or ""
+        ),
+
+        # Device specifications
+        "capacity_ton": device.capacity_ton,
+
+        # Assignment status
         "status": "ASSIGNED" if branch else "UNASSIGNED",
+
+        # Synchronization
         "local_sync_status": device.tpt_sync_status,
         "local_sync_error": device.tpt_sync_error,
-        # Device details shown in the AC table and the edit form.
-        "capacity_ton": device.capacity_ton,
-        "installation_date": device.installation_date.isoformat() if device.installation_date else "",
-        "last_maintenance_date": device.last_maintenance_date.isoformat() if device.last_maintenance_date else "",
-        # "status" above is the ASSIGNED/UNASSIGNED state; this is the device's own ON/OFF.
+
+        # Device dates
+        "installation_date": (
+            device.installation_date.isoformat()
+            if device.installation_date
+            else ""
+        ),
+
+        "last_maintenance_date": (
+            device.last_maintenance_date.isoformat()
+            if device.last_maintenance_date
+            else ""
+        ),
+
+        # Device ON/OFF status
         "device_status": device.status or "OFF",
     }
 
@@ -3769,17 +4061,46 @@ def get_3tp_devices(request):
     result = []
     seen_local_ids = set()
 
+    # One query per 500 cloud devices instead of one query per device.
+    # order_by("pk") + setdefault keeps the old ".first()" behaviour when two
+    # local rows share a tpt_device_id.
+    _cloud_ids = [i for i in (_id_of(d) for d in cloud_devices) if i]
+
+    # Initialize the lookup before processing cloud devices.
+    local_by_tpt_id = {}
+
+    # Fetch local AC records in batches of 500.
+    for _start in range(0, len(_cloud_ids), 500):
+        _batch_ids = _cloud_ids[_start:_start + 500]
+
+        for _dev in (
+            ACDevice.objects
+            .select_related(
+                *_DEVICE_SELECT,
+                "master_model",
+                "master_model__brand",
+            )
+            .filter(tpt_device_id__in=_batch_ids)
+            .order_by("pk")
+        ):
+            local_by_tpt_id.setdefault(
+                str(_dev.tpt_device_id),
+                _dev,
+            )
+        for _dev in (
+            ACDevice.objects
+            .select_related(*_DEVICE_SELECT)
+            .filter(tpt_device_id__in=_cloud_ids[_start:_start + 500])
+            .order_by("pk")
+        ):
+            local_by_tpt_id.setdefault(str(_dev.tpt_device_id), _dev)
+
     for item in cloud_devices:
         device_id = _id_of(item)
         if not device_id:
             continue
 
-        local_device = (
-            ACDevice.objects
-            .select_related(*_DEVICE_SELECT)
-            .filter(tpt_device_id=device_id)
-            .first()
-        )
+        local_device = local_by_tpt_id.get(device_id)
 
         if local_device is not None:
             if visible_ids is not None and local_device.pk not in visible_ids:
@@ -5484,8 +5805,19 @@ def login_view(request):
         django_login(request, user)
 
         # ---- 4. Cache 3TP token -> local user ----
-        token_hash = hashlib.sha256(three_tp_token.encode("utf-8")).hexdigest()
-        cache.set(f"3tp_auth:{token_hash}", user.id, timeout=None)
+        # token_hash = hashlib.sha256(three_tp_token.encode("utf-8")).hexdigest()
+        # cache.set(f"3tp_auth:{token_hash}", user.id, timeout=None)
+        
+        token_hash = hashlib.sha256(
+            three_tp_token.encode("utf-8")
+        ).hexdigest()
+
+        ThreeTPTokenSession.objects.update_or_create(
+            token_hash=token_hash,
+            defaults={
+                "user": user
+            }
+        )
         Token.objects.filter(user=user).delete()
         Token.objects.create(user=user)
 
@@ -7576,9 +7908,52 @@ def dashboard_preference_detail(request, pk):
         status=status.HTTP_200_OK,
     )
 
+def generate_mqtt_credentials():
+    """Generate one unique-format MQTT credential set for a newly created AC."""
+    chars = string.ascii_letters + string.digits
+    return {
+        "client_id": "".join(secrets.choice(chars) for _ in range(12)),
+        "username": "".join(secrets.choice(chars) for _ in range(12)),
+        "password": "".join(secrets.choice(chars) for _ in range(15)),
+    }
+
+
+
+class GenerateMQTTCredentialsView(APIView):
+    """Generate credentials for the AC creation form; persistence happens on create."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        field = str(request.data.get("field") or "").strip()
+        field_config = {
+            "clientid": ("client_id", 12),
+            "username": ("username", 12),
+            "password": ("password", 15),
+        }
+        if field not in field_config:
+            return Response(
+                {"detail": "field must be clientid, username, or password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        response_key, length = field_config[field]
+        chars = string.ascii_letters + string.digits
+        value = "".join(secrets.choice(chars) for _ in range(length))
+        return Response({"field": field, "value": value}, status=status.HTTP_200_OK)
+
+
 class DeviceCreateView(generics.CreateAPIView):
     serializer_class = ACDeviceSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        # Credentials are returned once to the creator and stored on ACDevice.
+        response.data = {
+            **dict(response.data),
+            "mqtt_credentials": self.generated_mqtt_credentials,
+        }
+        return response
 
     def perform_create(self, serializer):
 
@@ -7594,23 +7969,75 @@ class DeviceCreateView(generics.CreateAPIView):
         # CREATE LOCAL DEVICE FIRST
         # -----------------------------------------
 
+        supplied_credentials = {
+            "client_id": str(self.request.data.get("clientid") or "").strip(),
+            "username": str(self.request.data.get("username") or "").strip(),
+            "password": str(self.request.data.get("password") or ""),
+        }
+
+        # Prefer the exact credentials generated and displayed by the frontend.
+        # Keep compatibility with older clients that do not send these fields.
+        if not all(supplied_credentials.values()):
+            supplied_credentials = generate_mqtt_credentials()
+
+        self.generated_mqtt_credentials = supplied_credentials
+
+        # -----------------------------------------
+        # GET AND VALIDATE SELECTED BRANCH
+        # -----------------------------------------
+
+        branch_id = str(
+            self.request.data.get("branch_id") or ""
+        ).strip()
+
+        if not branch_id:
+            raise DRFValidationError({
+                "branch_id": "Please select a branch before creating the AC."
+            })
+
+        branch = Branch.objects.select_related("customer").filter(
+            pk=branch_id,
+            is_active=True,
+        ).first()
+
+        if not branch:
+            raise DRFValidationError({
+                "branch_id": "Selected branch was not found or is inactive."
+            })
+
+        # Validate that the user can access the selected branch.
+        if not accessible_branches(user).filter(pk=branch.pk).exists():
+            raise DRFValidationError({
+                "branch_id": "You are not allowed to assign a device to this branch."
+            })
+
+        if not branch.customer_id:
+            raise DRFValidationError({
+                "branch_id": "The selected branch does not have a customer."
+            })
+
         serializer.save(
             assigned_by=user,
+            branch=branch,  # Important: use branch, not branch_id
             site=None,
+            mqtt_client_id=supplied_credentials["client_id"],
+            mqtt_username=supplied_credentials["username"],
+            mqtt_password=supplied_credentials["password"],
             tpt_sync_status="PENDING",
             tpt_sync_error=""
         )
 
         device = serializer.instance
 
-        # A device created by a customer / branch admin belongs to that
-        # customer from the start (saved locally, before touching 3TP).
-        if user.role != Role.ORG_SUPER_ADMIN and user.customer_id:
-            CustomerDeviceMapping.objects.update_or_create(
-                customer_id=user.customer_id,
-                device=device,
-                defaults={"is_active": True},
-            )
+        # -----------------------------------------
+        # CREATE CUSTOMER-DEVICE MAPPING
+        # -----------------------------------------
+
+        CustomerDeviceMapping.objects.update_or_create(
+            customer_id=branch.customer_id,
+            device=device,
+            defaults={"is_active": True},
+        )
 
         # -----------------------------------------
         # CREATE DEVICE IN 3TP
@@ -7622,9 +8049,9 @@ class DeviceCreateView(generics.CreateAPIView):
                 request=self.request,
                 name=device.device_name or device.ac_id,
                 label=device.device_name or device.ac_id,
-                client_id=device.ac_id,
-                username=device.ac_id,
-                password=""
+                client_id=self.generated_mqtt_credentials["client_id"],
+                username=self.generated_mqtt_credentials["username"],
+                password=self.generated_mqtt_credentials["password"]
             )
 
             # -----------------------------------------
@@ -7669,7 +8096,20 @@ class DeviceDetailView(generics.RetrieveUpdateDestroyAPIView):
     lookup_field = "pk"
 
     def get_queryset(self):
-        return accessible_devices(self.request.user)
+        return (
+            accessible_devices(self.request.user)
+            .select_related(
+                "master_model",
+                "master_model__brand",
+                "master_model__technical_specs",
+                "master_model__power_specs",
+            )
+            .prefetch_related(
+                "master_model__operating_modes",
+                "master_model__label_history",
+                "master_model__sources",
+            )
+        )
 
     def perform_update(self, serializer):
         device = serializer.save()
@@ -9350,9 +9790,9 @@ def assign_device_to_branch(request):
             return JsonResponse({"error": "The selected Room does not belong to the selected Floor."}, status=400)
         if floor_obj and building_obj and floor_obj.building_id != building_obj.pk:
             return JsonResponse({"error": "The selected Floor does not belong to the selected Building."}, status=400)
-
+        
         with transaction.atomic():
-
+            # Assign physical location
             device.branch = branch
             device.building = building_obj
             device.floor = floor_obj
@@ -9360,14 +9800,10 @@ def assign_device_to_branch(request):
             device.site = None
             device.assigned_by = user
 
-            # A branch admin assigning a device becomes its admin.
             if user.role == Role.BR_ADMIN:
                 device.assigned_admin = user
 
-            # Otherwise, preserve an existing device admin.
-            # If none exists, find a default admin from User.
             elif not device.assigned_admin_id:
-
                 default_admin = User.objects.filter(
                     customer_id=branch.customer_id,
                     role=Role.BR_ADMIN,
@@ -9384,40 +9820,47 @@ def assign_device_to_branch(request):
                 if default_admin:
                     device.assigned_admin = default_admin
 
-            # Save device assignment.
-            device.save(
-                update_fields=[
-                    "branch",
-                    "building",
-                    "floor",
-                    "room",
-                    "site",
-                    "assigned_by",
-                    "assigned_admin",
-                    "updated_at",
-                ]
+            # device.save()
+            # Save branch and physical location directly to the AC device.
+            ACDevice.objects.filter(pk=device.pk).update(
+                branch_id=branch.pk,
+                building_id=building_obj.pk if building_obj else None,
+                floor_id=floor_obj.pk if floor_obj else None,
+                room_id=room_obj.pk if room_obj else None,
+                site=None,
+                assigned_by=user,
+                assigned_admin=device.assigned_admin,
             )
 
-            # Retire any legacy site mapping.
-            SiteDeviceMapping.objects.filter(
-                device=device,
-                is_active=True
-            ).update(is_active=False)
+            # Reload the saved database record.
+            device.refresh_from_db()
 
-            # Deactivate mappings to other customers.
+            # Verify that the branch was actually saved.
+            if device.branch_id != branch.pk:
+                raise RuntimeError(
+                    f"Branch assignment was not saved for AC {device.ac_id}."
+                )
+
+            # Deactivate previous customer mappings
             CustomerDeviceMapping.objects.filter(
                 device=device,
-                is_active=True
+                is_active=True,
             ).exclude(
-                customer=branch.customer
+                customer_id=branch.customer_id
             ).update(is_active=False)
 
-            # Create or activate mapping for selected customer.
+            # Activate mapping for the selected branch's customer
             CustomerDeviceMapping.objects.update_or_create(
-                customer=branch.customer,
                 device=device,
+                customer_id=branch.customer_id,
                 defaults={"is_active": True},
             )
+
+            # Remove old site mapping
+            SiteDeviceMapping.objects.filter(
+                device=device,
+                is_active=True,
+            ).update(is_active=False)
 
         # --------------------------------------------------
         # 5. Update device location map
@@ -9611,6 +10054,7 @@ def assign_device_to_branch(request):
                 ),
                 "data": {
                     "device_id": str(device.pk),
+                    
                     "tpt_device_id": device.tpt_device_id or "",
                     "ac_id": device.ac_id,
                     "branch_id": str(branch.pk),
@@ -9637,6 +10081,8 @@ def assign_device_to_branch(request):
             },
             status=500
         )
+    
+    # await fetchDevices({ silent: false });
 
 
 @api_view(["GET"])
@@ -9943,7 +10389,27 @@ def ac_device_info(request):
     )
     site = device.site if device.site_id else None
     floor = site.floor if site and site.floor_id else None
-    customer = branch.customer if branch and branch.customer_id else device_customer(device)
+    # customer = branch.customer if branch and branch.customer_id else device_customer(device)
+    customer = (
+        branch.customer
+        if branch and branch.customer_id
+        else None
+    )
+
+    if customer is None:
+        active_mapping = (
+            CustomerDeviceMapping.objects
+            .select_related("customer")
+            .filter(device=device, is_active=True)
+            .order_by("-updated_at")
+            .first()
+        )
+
+        if active_mapping:
+            customer = active_mapping.customer
+
+    if customer is None:
+        customer = device_customer(device)
 
     return Response({
         "id": str(device.pk),
@@ -10155,18 +10621,9 @@ class StateElectricityCostListView(APIView):
 
     def get(self, request):
         # Get distinct active state names from existing customer hierarchies.
-        state_names = (
-            State.objects
-            .filter(is_active=True)
-            .values_list("name", flat=True)
-            .distinct()
-            .order_by("name")
-        )
+        state_names = State.objects.filter(is_active=True).values_list("name", flat=True).distinct().order_by("name")
 
-        costs = {
-            item.state_name: item
-            for item in StateElectricityCost.objects.all()
-        }
+        costs = {item.state_name: item for item in StateElectricityCost.objects.all()}
 
         data = []
 
@@ -10176,28 +10633,15 @@ class StateElectricityCostListView(APIView):
             data.append({
                 "state_name": state_name,
                 "discom": record.discom if record else "",
-                "cost_100": (
-                    str(record.cost_100)
-                    if record and record.cost_100 is not None else None
-                ),
-                "cost_300": (
-                    str(record.cost_300)
-                    if record and record.cost_300 is not None else None
-                ),
-                "cost_500": (
-                    str(record.cost_500)
-                    if record and record.cost_500 is not None else None
-                ),
+                "cost_100": str(record.cost_100) if record and record.cost_100 is not None else None,
+                "cost_300": str(record.cost_300) if record and record.cost_300 is not None else None,
+                "cost_500": str(record.cost_500) if record and record.cost_500 is not None else None,
                 "tariff_year": record.tariff_year if record else "",
                 "city_ac_cost": record.city_ac_cost if record else "",
                 "configured": record is not None,
             })
 
-        return Response({
-            "status": "success",
-            "count": len(data),
-            "data": data
-        })
+        return Response({"status": "success", "count": len(data), "data": data})
 
 
 class StateElectricityCostUpdateView(APIView):
@@ -10206,43 +10650,20 @@ class StateElectricityCostUpdateView(APIView):
     def patch(self, request, state_name):
         # Only organization super admins can modify global tariff data.
         if request.user.role != Role.ORG_SUPER_ADMIN:
-            return Response(
-                {"message": "You do not have permission to update global costs."},
-                status=status.HTTP_403_FORBIDDEN
-            )
+            return Response({"message": "You do not have permission to update global costs."}, status=status.HTTP_403_FORBIDDEN)
 
         state_name = state_name.strip()
 
         # Validate that the state exists in the existing database.
-        if not State.objects.filter(
-            name__iexact=state_name,
-            is_active=True
-        ).exists():
-            return Response(
-                {"message": "State not found in the existing state database."},
-                status=status.HTTP_404_NOT_FOUND
-            )
+        if not State.objects.filter(name__iexact=state_name, is_active=True).exists():
+            return Response({"message": "State not found in the existing state database."}, status=status.HTTP_404_NOT_FOUND)
 
-        allowed_fields = {
-            "discom",
-            "cost_100",
-            "cost_300",
-            "cost_500",
-            "tariff_year",
-            "city_ac_cost",
-        }
+        allowed_fields = {"discom", "cost_100", "cost_300", "cost_500", "tariff_year", "city_ac_cost"}
 
-        update_data = {
-            key: value
-            for key, value in request.data.items()
-            if key in allowed_fields
-        }
+        update_data = {key: value for key, value in request.data.items() if key in allowed_fields}
 
         if not update_data:
-            return Response(
-                {"message": "No valid fields provided."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"message": "No valid fields provided."}, status=status.HTTP_400_BAD_REQUEST)
 
         for field in ("cost_100", "cost_300", "cost_500"):
             if field in update_data:
@@ -10258,14 +10679,9 @@ class StateElectricityCostUpdateView(APIView):
                         raise InvalidOperation
                     update_data[field] = number
                 except (InvalidOperation, ValueError, TypeError):
-                    return Response(
-                        {"message": f"Invalid value for {field}."},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+                    return Response({"message": f"Invalid value for {field}."}, status=status.HTTP_400_BAD_REQUEST)
 
-        record, created = StateElectricityCost.objects.get_or_create(
-            state_name=state_name
-        )
+        record, created = StateElectricityCost.objects.get_or_create(state_name=state_name)
 
         for field, value in update_data.items():
             setattr(record, field, value)
@@ -10283,5 +10699,265 @@ class StateElectricityCostUpdateView(APIView):
                 "cost_500": str(record.cost_500) if record.cost_500 is not None else None,
                 "tariff_year": record.tariff_year,
                 "city_ac_cost": record.city_ac_cost,
-            }
+            },
         })
+
+
+# ============================================================
+# AC MASTER DATABASE APIs
+# ============================================================
+
+class ACMasterBrandListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = ACBrand.objects.filter(is_active=True).order_by("brand_name")
+
+        search = request.query_params.get("search", "").strip()
+
+        if search:
+            queryset = queryset.filter(brand_name__icontains=search)
+
+        serializer = ACBrandSerializer(queryset, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterModelListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        queryset = (
+            ACMasterModel.objects
+            .filter(is_active=True, brand__is_active=True)
+            .select_related("brand")
+            .order_by("brand__brand_name", "model_number")
+        )
+
+        brand_id = request.query_params.get("brand_id")
+        search = request.query_params.get("search", "").strip()
+        ac_type = request.query_params.get("ac_type")
+        launch_year = request.query_params.get("launch_year")
+        inverter = request.query_params.get("inverter")
+
+        if brand_id:
+            if not brand_id.isdigit():
+                return Response({"error": "Invalid brand_id"}, status=status.HTTP_400_BAD_REQUEST)
+            queryset = queryset.filter(brand_id=int(brand_id))
+
+        if search:
+            queryset = queryset.filter(Q(model_number__icontains=search) | Q(model_name__icontains=search) | Q(brand__brand_name__icontains=search))
+
+        if ac_type:
+            queryset = queryset.filter(ac_type__iexact=ac_type)
+
+        if launch_year:
+            if not launch_year.isdigit():
+                return Response({"error": "Invalid launch_year"}, status=status.HTTP_400_BAD_REQUEST)
+            queryset = queryset.filter(launch_year=int(launch_year))
+
+        if inverter in ("true", "false"):
+            queryset = queryset.filter(inverter_technology=(inverter == "true"))
+
+        serializer = ACMasterModelSerializer(queryset, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterModelCreateView(APIView):
+    """Create or update a brand/model and its specifications in the AC Master DB."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data
+        brand_name = str(data.get("brand_name") or "").strip()
+        model_number = str(data.get("model_number") or "").strip()
+
+        if not brand_name or not model_number:
+            return Response(
+                {"error": "brand_name and model_number are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            with transaction.atomic():
+                brand = ACBrand.objects.filter(
+                    brand_name__iexact=brand_name
+                ).first()
+                if brand is None:
+                    brand = ACBrand.objects.create(
+                        brand_name=brand_name,
+                        manufacturer_name=str(data.get("manufacturer_name") or "").strip(),
+                        country_of_origin=str(data.get("country_of_origin") or "").strip(),
+                        official_website=str(data.get("official_website") or "").strip(),
+                    )
+                else:
+                    for field in ("manufacturer_name", "country_of_origin", "official_website"):
+                        value = str(data.get(field) or "").strip()
+                        if value:
+                            setattr(brand, field, value)
+                    brand.save()
+
+                model = ACMasterModel.objects.filter(
+                    brand=brand,
+                    model_number__iexact=model_number,
+                ).first()
+                created = model is None
+
+                model_values = {
+                    "model_name": str(data.get("model_name") or "").strip(),
+                    "ac_type": str(data.get("ac_type") or "Split").strip() or "Split",
+                }
+                for field in (
+                    "launch_year",
+                    "availability_start_year",
+                    "availability_end_year",
+                ):
+                    value = data.get(field)
+                    model_values[field] = int(value) if value not in (None, "") else None
+
+                inverter = data.get("inverter_technology")
+                if inverter in ("true", "True", True, 1, "1"):
+                    model_values["inverter_technology"] = True
+                elif inverter in ("false", "False", False, 0, "0"):
+                    model_values["inverter_technology"] = False
+
+                if created:
+                    model = ACMasterModel.objects.create(
+                        brand=brand,
+                        model_number=model_number,
+                        **model_values,
+                    )
+                else:
+                    for field, value in model_values.items():
+                        if value is not None or field in ("model_name", "ac_type"):
+                            setattr(model, field, value)
+                    model.save()
+
+                technical = data.get("technical_specs") or {}
+                technical_fields = (
+                    "capacity_ton", "cooling_capacity_w", "min_cooling_capacity_w",
+                    "max_cooling_capacity_w", "refrigerant",
+                    "max_ambient_temperature_c", "operating_current_a",
+                    "compressor_type", "compressor_technology",
+                )
+                technical_values = {
+                    field: technical.get(field)
+                    for field in technical_fields
+                    if technical.get(field) not in (None, "")
+                }
+                if technical_values:
+                    ACTechnicalSpecification.objects.update_or_create(
+                        model=model, defaults=technical_values
+                    )
+
+                power = data.get("power_specs") or {}
+                power_fields = (
+                    "rated_input_power_w", "min_input_power_w", "max_input_power_w",
+                    "rated_voltage_v", "min_voltage_v", "max_voltage_v",
+                    "frequency_hz", "power_factor",
+                )
+                power_values = {
+                    field: power.get(field)
+                    for field in power_fields
+                    if power.get(field) not in (None, "")
+                }
+                if power_values:
+                    ACPowerSpecification.objects.update_or_create(
+                        model=model, defaults=power_values
+                    )
+
+                for mode_name in data.get("operating_modes") or []:
+                    name = str(mode_name).strip()
+                    if name:
+                        mode, _ = ACOperatingMode.objects.get_or_create(
+                            mode_name__iexact=name,
+                            defaults={"mode_name": name},
+                        )
+                        model.operating_modes.add(mode)
+
+                source_url = str(data.get("source_url") or "").strip()
+                if source_url:
+                    source_type = str(data.get("source_type") or "OTHER").upper()
+                    if source_type not in {"BEE", "MANUFACTURER", "SMARTPRIX", "OTHER"}:
+                        source_type = "OTHER"
+                    ACModelSource.objects.get_or_create(
+                        model=model,
+                        source_url=source_url,
+                        specification_field="MODEL_RECORD",
+                        defaults={
+                            "source_type": source_type,
+                            "source_value": "Added through Add Device AC Master form",
+                            "verification_status": "PENDING",
+                            "notes": "Entered from the Add Device form.",
+                        },
+                    )
+
+                label = data.get("label_history") or {}
+                label_year = label.get("label_year")
+                if label_year not in (None, ""):
+                    label_values = {}
+                    for field in (
+                        "star_rating", "iseer_rating",
+                        "annual_energy_consumption_kwh",
+                        "valid_from", "valid_to", "bee_registration_number",
+                    ):
+                        value = label.get(field)
+                        if value not in (None, ""):
+                            label_values[field] = value
+                    ACModelLabelHistory.objects.update_or_create(
+                        model=model,
+                        label_year=int(label_year),
+                        defaults=label_values,
+                    )
+
+                model = (
+                    ACMasterModel.objects
+                    .select_related("brand", "technical_specs", "power_specs")
+                    .prefetch_related("operating_modes", "label_history", "sources")
+                    .get(pk=model.pk)
+                )
+                return Response(
+                    ACMasterModelSerializer(model).data,
+                    status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+                )
+
+        except Exception as exc:
+            return Response(
+                {"error": "Unable to save AC master data.", "details": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+
+class ACMasterModelDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            model = (
+                ACMasterModel.objects
+                .select_related("brand", "technical_specs", "power_specs")
+                .prefetch_related("operating_modes", "label_history", "sources")
+                .get(pk=pk, is_active=True, brand__is_active=True)
+            )
+        except ACMasterModel.DoesNotExist:
+            return Response({"error": "AC model not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = ACMasterModelSerializer(model)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ACMasterLabelHistoryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, model_id):
+        if not ACMasterModel.objects.filter(pk=model_id, is_active=True).exists():
+            return Response({"error": "AC model not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        history = ACModelLabelHistory.objects.filter(model_id=model_id).order_by("-label_year")
+
+        serializer = ACModelLabelHistorySerializer(history, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    

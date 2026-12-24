@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import PageLoader from "../Layout/PageLoader";
 import {
   FiTrash2, FiPlus, FiArrowLeft, FiMapPin, FiCheckCircle,
   FiUserPlus, FiEdit2, FiEdit3,
@@ -136,8 +137,8 @@ function EngCreation() {
       const res = await fetch(USERS_URL, {
         method: "GET", cache: "no-store", headers: authHeaders(),
       });
-      if (res.status === 401) throw new Error("401 Unauthorized. Please login again.");
-      if (!res.ok)            throw new Error(`HTTP ${res.status}`);
+      if (res.status === 401) throw new Error("Session expired. Please login again.");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const result = await res.json();
       setUsers(normalizeList(result));
     } catch (err) {
@@ -482,7 +483,7 @@ function EngCreation() {
 
           <div className="admins-table-card">
             {loading ? (
-              <div className="admins-loading">Loading engineers...</div>
+              <PageLoader card text="Loading engineers…" />
             ) : filtered.length === 0 ? (
               <div className="admins-empty">
                 {engineers.length === 0

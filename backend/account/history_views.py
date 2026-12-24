@@ -1,3 +1,4 @@
+
 """Chart history served ONLY from the local ``telemetry_aggregate`` table.
 
 Nothing in this module talks to ThingsBoard / 3TP.  The ingest path
@@ -30,6 +31,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import ACDevice, TelemetryAggregate
+from .api_cache import make_key
+from django.core.cache import cache as _django_cache
 
 BASE_INTERVAL = 60                    # stored bucket size (seconds)
 MAX_INTERVAL = 86_400
@@ -127,7 +130,7 @@ def pick_interval(params, start, end, period="today"):
 
 
 # ------------------------------------------------------------------- scope
-def scoped_device_ids(request):
+def _scoped_device_ids_uncached(request):
     """ac_ids the caller may see, after hierarchy filters / device selection.
 
     Built from the database only (ACDevice + devices present in the aggregate
@@ -160,6 +163,39 @@ def scoped_device_ids(request):
     records = [{"ac_id": i} for i in sorted(ids)]
     records = filter_by_location(scope_ac_records(records, request.user), request)
     return {str(r["ac_id"]) for r in records}, None
+
+
+# Only these query parameters change *which devices* are in scope. The time
+# range, metric, interval etc. do not, so they are left out of the cache key.
+_SCOPE_PARAMS = (
+    "hierarchy", "zone", "state", "district", "taluka", "circle", "region",
+    "division", "city", "branch", "building", "floor", "room",
+    "device_id", "selectedDeviceId", "device", "ac_id",
+)
+SCOPE_CACHE_TTL = 45  # seconds; entries are also dropped instantly by signals.py
+
+
+def scoped_device_ids(request):
+    """Cached wrapper: same result as before, computed at most once per TTL
+    for the same user + same location filters."""
+    params = request.query_params
+    parts = [getattr(request.user, "pk", "anon"), getattr(request.user, "role", "")]
+    parts += [str(params.get(name) or "").strip() for name in _SCOPE_PARAMS]
+    key = make_key("scope", *parts)
+    try:
+        hit = _django_cache.get(key)
+    except Exception:
+        hit = None
+    if hit is not None:
+        return set(hit), None
+
+    ids, problem = _scoped_device_ids_uncached(request)
+    if problem is None and ids is not None:
+        try:
+            _django_cache.set(key, list(ids), SCOPE_CACHE_TTL)
+        except Exception:
+            pass
+    return ids, problem
 
 
 # --------------------------------------------------------------- roll-ups
@@ -289,10 +325,6 @@ def current_history(request):
     except RangeError as exc:
         return _bad(str(exc))
 
-    ids, problem = scoped_device_ids(request)
-    if problem:
-        return _bad(problem, 403 if "access" in problem else 404)
-
     import time, logging
     log = logging.getLogger(__name__)
 
@@ -317,12 +349,6 @@ def current_history(request):
         "current_history: scope=%.2fs fetch=%.2fs (%d rows) rollup=%.2fs devices=%d",
         t1 - t0, t2 - t1, len(rows), t3 - t2, len(ids or []),
     )
-
-    by_device = str(params.get("by_device", "")).lower() in ("1", "true", "yes")
-    if ids and metric == "energy" and not by_device:
-        per_device = rollup_energy(_fetch_energy(ids, start, end), interval)
-    else:
-        per_device = rollup(_fetch(ids, start, end), interval) if ids else {}
 
     separate, merged, with_data = {}, {}, set()
     for (device_id, t), b in per_device.items():
