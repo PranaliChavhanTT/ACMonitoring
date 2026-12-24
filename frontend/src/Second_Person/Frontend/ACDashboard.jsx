@@ -928,7 +928,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRollingAverage } from "./hooks/useRollingAverage";
-import { API_BASE, getJSON } from "./shared/api";
 
 import Total_Acs from "./KPI Cards/Total_Acs";
 import Active_Acs from "./KPI Cards/Active Acs";
@@ -1140,55 +1139,6 @@ function ACDashboard({
 
         return result;
     }, [safeData, cardFilters]);
-
-    const [healthResults, setHealthResults] = useState([]);
-    const [healthError, setHealthError] = useState("");
-
-    useEffect(() => {
-        const controller = new AbortController();
-
-        async function loadHealth() {
-            try {
-                const response = await getJSON(
-                    `${API_BASE}/ac-health/`,
-                    controller.signal
-                );
-
-                if (!Array.isArray(response.results)) {
-                    throw new Error("Invalid AC health response");
-                }
-
-                setHealthResults(response.results);
-                setHealthError("");
-            } catch (error) {
-                if (error.name !== "AbortError") {
-                    setHealthResults([]);
-                    setHealthError(error.message);
-                }
-            }
-        }
-
-        loadHealth();
-        const timer = setInterval(loadHealth, 60000);
-
-        return () => {
-            controller.abort();
-            clearInterval(timer);
-        };
-    }, []);
-
-    const filteredHealthData = useMemo(() => {
-        const selectedIds = new Set(
-            filteredData
-                .map((item) => item.ac_id)
-                .filter((id) => id != null)
-                .map((id) => String(id).trim())
-        );
-
-        return healthResults.filter((item) =>
-            selectedIds.has(String(item.ac_id).trim())
-        );
-    }, [filteredData, healthResults]);
 
     const { deviceData, trendHistory } = useRollingAverage(
         filteredData,
@@ -1836,8 +1786,7 @@ function ACDashboard({
                         <EnergyConsumptionChart data={deviceData} />                            
                     )}
 
-                    {/* <ACHealthChart data={deviceData} /> */}
-                    <ACHealthChart data={filteredHealthData} />
+                    <ACHealthChart data={deviceData} />
                     {/* Widget follows the deepest selected filter:
                         room -> Room layout, floor -> Floor layout, building -> 3D building,
                         otherwise (branch and above) -> Energy map */}
