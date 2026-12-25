@@ -2704,14 +2704,14 @@ function BulkDeviceCreator({
       rooms: [],
     };
 
-    if (
-      locationData.buildings.length > 0 &&
-      !device.building_id
-    ) {
-      return "Select a building for this AC.";
-    }
+    // if (
+    //   locationData.buildings.length > 0 &&
+    //   !device.building_id
+    // ) {
+    //   return "Select a building for this AC.";
+    // }
 
-    if (!device.floor_id) return "Select a floor for this AC.";
+    // if (!device.floor_id) return "Select a floor for this AC.";
 
     const floorRooms = locationData.rooms.filter((room) => {
       const roomFloorId = room.floor?.id ?? room.floor;
@@ -3524,8 +3524,7 @@ function BulkDeviceCreator({
                           )
                         }
                       >
-                        <FiPlus /> Need another brand or model? Add / import it
-                        to the AC Master
+                        <FiPlus /> Need another brand or model? Add / Import it to the AC Master
                       </button>
                     )}
 

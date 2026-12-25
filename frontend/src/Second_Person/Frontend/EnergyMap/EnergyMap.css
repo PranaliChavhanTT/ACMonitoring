@@ -97,17 +97,11 @@
     gap: 5px;
 
     min-width: 150px;
-
     padding: 12px 14px;
-
     background: #ffffff;
-
     border: 1px solid #dbe4f0;
-
     border-radius: 8px;
-
     box-shadow: 0 8px 25px rgba(15, 23, 42, 0.12);
-
     z-index: 20;
 }
 
@@ -138,7 +132,6 @@
     height: 10px;
 
     border-radius: 20px;
-
     background:
         linear-gradient(
             to right,
@@ -153,15 +146,10 @@
     gap: 8px;
 
     padding: 10px 20px;
-
     background: #f8fafc;
-
     border-top: 1px solid #eef0f4;
-
     font-size: 12px;
-
     color: #475569;
-
     overflow-x: auto;
 }
 
@@ -224,7 +212,7 @@
 .energy-map-wrapper {
     position: relative;
     width: 100%;
-    height: 260px;
+    height: 300px;
     background: #f8fbff;
     overflow: hidden;
     box-sizing: border-box;
@@ -275,4 +263,81 @@
 
 .energy-map-breadcrumb {
     display: none;
+}
+
+/* ---------- expand button, pins and world map ---------- */
+.energy-map-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.energy-map-actions button {
+    min-width: 34px;
+    padding: 6px 12px;
+    border: 1px solid #dbe4f0;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #172033;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.energy-map-actions button:hover {
+    background: #eff6ff;
+}
+
+.energy-map-pin-label {
+    paint-order: stroke;
+    stroke: #ffffff;
+    stroke-width: 3px;
+}
+
+.energy-map-note {
+    margin: 0;
+    padding: 8px 20px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* expanded like the other graphs (popup styles come from dashboard.css) */
+.energy-map-card.ac-dashboard-chart-expanded .energy-map-wrapper {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    cursor: grab;
+}
+
+/* no browser focus box around a clicked state or country */
+.energy-map-card svg,
+.energy-map-card svg *,
+.energy-map-card svg *:focus,
+.energy-map-card svg *:focus-visible {
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+
+/* ---------- watery sea ---------- */
+.energy-map-card .energy-map-wrapper {
+    background-color: #9fd6e8;
+    /* background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24' viewBox='0 0 60 24'%3E%3Cpath d='M0 12q7.5-6 15 0t15 0 15 0 15 0' fill='none' stroke='%23ffffff' stroke-opacity='.45' stroke-width='1.4'/%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.45), transparent 55%),
+        linear-gradient(180deg, #b9e6f2 0%, #8ecae0 55%, #6fb3d2 100%); */
+    background-size: 60px 24px, 100% 100%, 100% 100%;
+    animation: energy-map-waves 6s linear infinite;
+}
+
+@keyframes energy-map-waves {
+    to {
+        background-position: 60px 0, 0 0, 0 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .energy-map-card .energy-map-wrapper {
+        animation: none;
+    }
 }

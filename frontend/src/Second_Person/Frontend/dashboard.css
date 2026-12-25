@@ -1400,3 +1400,24 @@ body:has(.ac-dashboard .ac-dashboard-chart-expanded)::before {
     width: 100% !important;
     height: 100% !important;
 }
+
+/* Health donut */
+.health-chart-container {
+    gap: 12px;
+}
+
+.health-donut {
+    position: relative;
+    flex: 0 0 180px;
+    width: 180px;
+    height: 200px;
+}
+
+.health-donut .health-center {
+    left: 50%;
+    top: 50%;
+}
+
+.health-legend {
+    min-width: 0;
+}
